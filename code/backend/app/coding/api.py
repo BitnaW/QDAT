@@ -42,7 +42,8 @@ def _code_out(store: CodingStore, code: Code) -> CodeOut:
     return CodeOut(**asdict(code), reference_count=verified, suggestion_count=suggested)
 
 
-def _annotation_out(request: Request, annotation: Annotation) -> AnnotationOut:
+def annotation_out(request: Request, annotation: Annotation) -> AnnotationOut:
+    """Convert a stored annotation to its API shape. Shared with other routers."""
     code = _coding_store(request).get_code(annotation.code_id)
     document = _sentence_store(request).get_document(annotation.document_id)
     return AnnotationOut(
@@ -136,7 +137,7 @@ def list_annotations(
     annotations = _coding_store(request).list_annotations(
         document_id=document_id, code_id=code_id, verified=verified
     )
-    return [_annotation_out(request, a) for a in annotations]
+    return [annotation_out(request, a) for a in annotations]
 
 
 @router.post("/annotations", status_code=201)
@@ -161,7 +162,7 @@ def create_annotation(request: Request, body: AnnotationCreate) -> AnnotationOut
         document.text[body.start_char : body.end_char],
         notes=body.notes,
     )
-    return _annotation_out(request, annotation)
+    return annotation_out(request, annotation)
 
 
 @router.post("/annotations/bulk")
@@ -196,7 +197,7 @@ def update_annotation(
     if "notes" in body.model_fields_set:
         changes["notes"] = body.notes
     annotation = store.update_annotation(annotation_id, **changes)
-    return _annotation_out(request, annotation)
+    return annotation_out(request, annotation)
 
 
 @router.delete("/annotations/{annotation_id}", status_code=204)

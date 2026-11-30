@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.autocoding.api import router as autocoding_router
 from app.coding import CodingStore
 from app.coding.api import router as coding_router
 from app.embedding import get_embedding_service
@@ -45,6 +46,7 @@ app.add_middleware(
 )
 
 app.include_router(coding_router)
+app.include_router(autocoding_router)
 
 
 @app.get("/api/health")
