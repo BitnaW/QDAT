@@ -93,3 +93,26 @@ export function runDeductiveAutocode({ codeIds = null, documentIds = null, thres
     top_k_per_code: topKPerCode,
   });
 }
+
+const THEME_OPTION_NAMES = {
+  documentIds: "document_ids",
+  similarityThreshold: "similarity_threshold",
+  nClusters: "n_clusters",
+  minClusterSize: "min_cluster_size",
+  minWords: "min_words",
+  excludeCoded: "exclude_coded",
+  maxThemes: "max_themes",
+};
+
+// Options left out (or undefined) are not sent, so the backend defaults apply.
+export function discoverThemes(options = {}) {
+  const body = {};
+  for (const [name, value] of Object.entries(options)) {
+    if (value !== undefined && THEME_OPTION_NAMES[name]) body[THEME_OPTION_NAMES[name]] = value;
+  }
+  return sendJson("/api/autocode/themes", "POST", body);
+}
+
+export function acceptTheme({ name, description, color, members }) {
+  return sendJson("/api/autocode/themes/accept", "POST", { name, description, color, members });
+}

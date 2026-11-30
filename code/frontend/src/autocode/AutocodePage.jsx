@@ -1,9 +1,10 @@
 import { useSearchParams } from "react-router-dom";
 import SuggestTab from "./SuggestTab";
+import ThemesTab from "./ThemesTab";
 
 const TABS = [
   { id: "suggest", label: "Suggest from codebook" },
-  { id: "themes", label: "Discover themes", disabled: true },
+  { id: "themes", label: "Discover themes" },
 ];
 
 // /autocode: run autocoding and review its suggestions. The tab is kept in ?tab=.
@@ -27,5 +28,6 @@ export default function AutocodePage({ codes, documents, reloadCodes, openPassag
       >{tab.label}{tab.disabled && <small>Coming soon</small>}</button>)}
     </div>
     {active === "suggest" && <SuggestTab codes={codes} documents={documents} reloadCodes={reloadCodes} openPassage={openPassage} />}
+    {active === "themes" && <ThemesTab documents={documents} reloadCodes={reloadCodes} openPassage={openPassage} />}
   </div>;
 }

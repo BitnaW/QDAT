@@ -26,7 +26,7 @@ class DeductiveResponse(BaseModel):
 
 class ThemeRequest(BaseModel):
     document_ids: list[str] | None = None  # None means every document
-    similarity_threshold: float = Field(0.55, gt=0.0, lt=1.0)
+    similarity_threshold: float = Field(0.35, gt=0.0, lt=1.0)
     n_clusters: int | None = Field(None, ge=2)  # when set, the threshold is ignored
     min_cluster_size: int = Field(3, ge=2)
     min_words: int = Field(4, ge=1)
