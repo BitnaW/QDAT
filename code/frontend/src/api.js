@@ -84,3 +84,12 @@ export function rejectAnnotation(id) {
 export function bulkAnnotations(ids, action) {
   return sendJson("/api/annotations/bulk", "POST", { ids, action });
 }
+
+export function runDeductiveAutocode({ codeIds = null, documentIds = null, threshold = 0.4, topKPerCode = 25 } = {}) {
+  return sendJson("/api/autocode/deductive", "POST", {
+    code_ids: codeIds,
+    document_ids: documentIds,
+    threshold,
+    top_k_per_code: topKPerCode,
+  });
+}

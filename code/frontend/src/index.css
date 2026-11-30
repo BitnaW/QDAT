@@ -280,3 +280,48 @@ a.sidebar-subsection-title { text-decoration: none; }
 .accept-button:hover { background: var(--crimson-dark); }
 .quiet-button { border: 1px solid #bfc1c3; background: #fff; color: #444; }
 .quiet-button:hover { border-color: var(--crimson); color: var(--crimson); }
+
+/* Autocode page (src/autocode) */
+.autocode-page { max-width: 1120px; margin: 0 auto; padding: 26px 36px 50px; }
+.autocode-page h1 { margin: 5px 0 0; color: #333; font-family: "Roboto Slab", Georgia, serif; font-size: 28px; }
+.autocode-page h2 { margin: 0 0 12px; font-family: "Roboto Slab", Georgia, serif; font-size: 15px; }
+.autocode-tabs { display: flex; gap: 4px; margin: 22px 0 18px; border-bottom: 1px solid var(--line); }
+.autocode-tabs button { margin-bottom: -1px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: #555; padding: 8px 12px; font-weight: 600; }
+.autocode-tabs button.active { border-bottom-color: var(--crimson); color: var(--crimson); }
+.autocode-tabs button small { margin-left: 6px; color: #999; font-size: 9px; font-weight: 400; }
+.autocode-layout { display: grid; grid-template-columns: 300px 1fr; gap: 18px; align-items: start; }
+.autocode-setup, .autocode-review { border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--panel); padding: 16px 18px; }
+.autocode-setup fieldset { margin: 0 0 14px; border: 0; padding: 0; }
+.autocode-setup legend, .number-control > span { margin-bottom: 6px; color: #555; font-size: 10px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
+.check-row { display: flex; align-items: flex-start; gap: 7px; padding: 4px 0; font-size: 12px; }
+.check-row input { margin: 2px 0 0; accent-color: var(--crimson); }
+.check-row .code-swatch { margin-top: 4px; }
+.check-copy { min-width: 0; overflow-wrap: anywhere; }
+.check-copy small { display: block; color: var(--muted); font-size: 10px; }
+.check-copy a, .autocode-empty a { color: var(--crimson); }
+.autocode-setup .threshold-control small { display: block; margin-top: 4px; color: var(--muted); font-size: 10px; }
+.number-control { display: grid; margin-top: 14px; }
+.number-control input { width: 90px; border: 1px solid #c9cacb; border-radius: var(--radius-sm); padding: 6px 8px; font: inherit; }
+.run-button { width: 100%; margin-top: 16px; padding: 8px 12px !important; font-size: 12px !important; font-weight: 700; }
+.btn-accept, .btn-quiet { border-radius: var(--radius-sm); padding: 4px 9px; font-size: 10px; }
+.btn-accept { border: 1px solid var(--crimson); background: var(--crimson); color: #fff; }
+.btn-accept:hover:not(:disabled) { background: var(--crimson-dark); }
+.btn-quiet { border: 1px solid #bfc1c3; background: #fff; color: #444; }
+.btn-quiet:hover:not(:disabled) { border-color: var(--crimson); color: var(--crimson); }
+.btn-link { border: 0; background: transparent; color: var(--crimson); padding: 4px 2px; font-size: 10px; }
+.btn-link:hover { text-decoration: underline; }
+.review-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.run-summary { margin: 0; color: var(--muted); font-size: 11px; }
+.suggestion-group { border-top: 1px solid var(--line); }
+.suggestion-group-header { display: flex; align-items: center; gap: 6px; padding: 9px 0; }
+.group-toggle { display: flex; flex: 1; align-items: center; gap: 7px; border: 0; background: transparent; padding: 0; color: #333; text-align: left; }
+.group-toggle strong { font-size: 12px; }
+.group-count { color: #777; font-size: 10px; }
+.suggestion-row { display: flex; align-items: flex-start; gap: 12px; border-top: 1px solid #ececec; padding: 9px 0 9px 22px; }
+.suggestion-copy { min-width: 0; flex: 1; }
+.suggestion-copy q { display: block; color: #444; font-size: 12px; line-height: 1.55; }
+.suggestion-copy small { display: block; margin-top: 3px; color: #777; font-size: 10px; }
+.suggestion-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 5px; }
+.autocode-empty { border: 1px dashed #c77b88; border-radius: var(--radius-sm); background: #fff8f9; padding: 18px; }
+.autocode-empty p { margin: 0 0 6px; font-weight: 600; }
+.pending-count { border-radius: 9px; background: var(--crimson); color: #fff !important; padding: 0 6px; }
