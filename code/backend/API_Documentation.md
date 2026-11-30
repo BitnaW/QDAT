@@ -212,7 +212,7 @@ Request (all fields optional):
 ```json
 {
   "document_ids": null,
-  "similarity_threshold": 0.55,
+  "similarity_threshold": 0.35,
   "n_clusters": null,
   "min_cluster_size": 3,
   "min_words": 4,

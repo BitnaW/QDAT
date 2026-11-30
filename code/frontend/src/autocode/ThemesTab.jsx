@@ -97,7 +97,7 @@ function ThemeCard({ theme, reloadCodes, openPassage, onDismiss }) {
 // "Discover themes": cluster sentences into themes and turn good ones into codes.
 export default function ThemesTab({ documents, reloadCodes, openPassage }) {
   const [skippedDocuments, setSkippedDocuments] = useState(new Set());
-  const [similarity, setSimilarity] = useState(55);
+  const [similarity, setSimilarity] = useState(35);
   const [fixedCount, setFixedCount] = useState(false);
   const [themeCount, setThemeCount] = useState(5);
   const [minClusterSize, setMinClusterSize] = useState(3);

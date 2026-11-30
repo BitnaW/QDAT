@@ -139,7 +139,7 @@ def find_themes(
     coding_store: CodingStore,
     *,
     document_ids: list[str] | None = None,
-    similarity_threshold: float = 0.55,
+    similarity_threshold: float = 0.35,
     n_clusters: int | None = None,
     min_cluster_size: int = 3,
     min_words: int = 4,
