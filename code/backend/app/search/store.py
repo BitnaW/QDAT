@@ -1,6 +1,7 @@
 """In-memory store of embedded sentences. Nothing is saved between runs."""
 
 import uuid
+from collections.abc import Iterator
 from dataclasses import dataclass
 
 from app.parser import Sentence
@@ -57,6 +58,16 @@ class SentenceStore:
     def get_document(self, document_id: str) -> StoredDocument | None:
         """Return one document, or None if the id is unknown."""
         return self._documents.get(document_id)
+
+    def iter_sentences(self) -> Iterator[tuple[StoredDocument, Sentence, list[float]]]:
+        """Yield every stored sentence with its document and vector.
+
+        Documents come in upload order and sentences in index order.
+        """
+        for document in self._documents.values():
+            vectors = self._vectors[document.id]
+            for sentence, vector in zip(document.sentences, vectors):
+                yield document, sentence, vector
 
     def search(
         self, query_vector: list[float], top_k: int | None, threshold: float = 0.0
