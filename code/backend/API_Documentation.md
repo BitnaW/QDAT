@@ -146,3 +146,103 @@ Accept or reject several annotations at once. Request:
 ```
 
 Unknown ids are listed in `missing` instead of failing the request. **422** if `ids` is empty or `action` is invalid.
+
+## Autocoding
+
+### `POST /api/autocode/themes`
+
+Groups stored sentences with similar meaning into candidate themes (inductive coding). Each theme is labelled with up to three keywords taken from its own sentences and lists the sentences closest to its centre as exemplars. Nothing is saved; use `/api/autocode/themes/accept` to turn a theme into a code. Results are the same every time for the same data.
+
+Request (all fields optional):
+
+```json
+{
+  "document_ids": null,
+  "similarity_threshold": 0.55,
+  "n_clusters": null,
+  "min_cluster_size": 3,
+  "min_words": 4,
+  "exclude_coded": true,
+  "max_themes": 20
+}
+```
+
+- `document_ids`: documents to use; `null` uses every document.
+- `similarity_threshold` (between 0 and 1, exclusive): how alike sentences in one theme must be on average. Higher gives smaller, tighter themes.
+- `n_clusters` (at least 2): form exactly this many groups instead; `similarity_threshold` is then ignored.
+- `min_cluster_size` (at least 2): smaller groups are dropped and counted in `unclustered_count`.
+- `min_words` (at least 1): shorter sentences such as "Yes." are skipped.
+- `exclude_coded`: skip sentences that overlap an accepted annotation.
+- `max_themes` (1 to 100): keep at most this many themes, largest first.
+
+Response:
+
+```json
+{
+  "sentence_count": 12,
+  "unclustered_count": 0,
+  "themes": [
+    {
+      "id": "theme-1",
+      "label": "connection / internet / slow",
+      "keywords": ["connection", "internet", "slow"],
+      "size": 4,
+      "exemplars": [
+        {
+          "document_id": "a1b2...",
+          "filename": "interview1.txt",
+          "start_char": 0,
+          "end_char": 39,
+          "text": "The internet connection keeps dropping.",
+          "similarity": 0.98
+        }
+      ],
+      "members": [ "...all members, same shape as exemplars, most similar first..." ]
+    }
+  ]
+}
+```
+
+`sentence_count` is the number of sentences considered; `unclustered_count` is how many of them ended up in no kept theme. Themes are numbered `theme-1`, `theme-2`, ... by size, largest first. A theme with no usable keywords is labelled `Theme N`.
+
+Errors: **400** "Upload documents first" when nothing is stored; **404** unknown document id; **422** "Too many sentences to cluster (N). Select fewer documents." above 5000 sentences, or `n_clusters` larger than the number of sentences.
+
+### `POST /api/autocode/themes/accept`
+
+Creates a new AI-generated code (`is_ai_generated: true`) from a theme and adds each member sentence as a suggestion (`status: "suggested"`, `confidence_score` = the member's similarity, clamped to 0..1) for the researcher to review. Every member is checked first, so a bad request creates nothing.
+
+Request:
+
+```json
+{
+  "name": "Connectivity",
+  "description": "Problems getting online",
+  "color": null,
+  "members": [
+    { "document_id": "a1b2...", "start_char": 0, "end_char": 39, "similarity": 0.98 }
+  ]
+}
+```
+
+`name` (1 to 120 characters) and at least one member are required. `color` is optional (`#rrggbb`).
+
+Response **201**:
+
+```json
+{
+  "code": {
+    "id": "6f1c...",
+    "name": "Connectivity",
+    "description": "Problems getting online",
+    "color": "#2f7f78",
+    "parent_id": null,
+    "is_ai_generated": true,
+    "created_at": "2026-11-30T21:10:00.000000Z",
+    "reference_count": 0,
+    "suggestion_count": 1
+  },
+  "suggestions_created": 1
+}
+```
+
+Errors: **409** a top-level code with that name already exists; **404** unknown document; **422** offsets outside `0 <= start_char < end_char <= document length`, or invalid fields.

@@ -37,7 +37,7 @@ def _sentence_store(request: Request) -> SentenceStore:
     return request.app.state.store
 
 
-def _code_out(store: CodingStore, code: Code) -> CodeOut:
+def code_out(store: CodingStore, code: Code) -> CodeOut:
     verified, suggested = store.counts(code.id)
     return CodeOut(**asdict(code), reference_count=verified, suggestion_count=suggested)
 
@@ -68,7 +68,7 @@ def _require_annotation(store: CodingStore, annotation_id: str) -> Annotation:
 def list_codes(request: Request) -> list[CodeOut]:
     """Return every code in creation order with its annotation counts."""
     store = _coding_store(request)
-    return [_code_out(store, code) for code in store.list_codes()]
+    return [code_out(store, code) for code in store.list_codes()]
 
 
 @router.post("/codes", status_code=201)
@@ -86,7 +86,7 @@ def create_code(request: Request, body: CodeCreate) -> CodeOut:
         raise HTTPException(status_code=409, detail=str(err)) from err
     except UnknownCodeError as err:
         raise HTTPException(status_code=404, detail="Parent code not found") from err
-    return _code_out(store, code)
+    return code_out(store, code)
 
 
 @router.patch("/codes/{code_id}")
@@ -108,7 +108,7 @@ def update_code(request: Request, code_id: str, body: CodeUpdate) -> CodeOut:
         raise HTTPException(status_code=400, detail=str(err)) from err
     except UnknownCodeError as err:
         raise HTTPException(status_code=404, detail="Parent code not found") from err
-    return _code_out(store, code)
+    return code_out(store, code)
 
 
 @router.delete("/codes/{code_id}", status_code=204)
