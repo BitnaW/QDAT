@@ -6,6 +6,7 @@ async function request(path, options) {
     const body = await response.json().catch(() => ({}));
     throw new Error(body.detail ?? `Request failed (${response.status})`);
   }
+  if (response.status === 204) return null;
   return response.json();
 }
 
@@ -29,4 +30,57 @@ export function searchSentences(query, threshold) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ query, threshold }),
   });
+}
+
+function sendJson(path, method, body) {
+  return request(path, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+export function listCodes() {
+  return request("/api/codes");
+}
+
+export function createCode(fields) {
+  return sendJson("/api/codes", "POST", fields);
+}
+
+export function updateCode(id, fields) {
+  return sendJson(`/api/codes/${id}`, "PATCH", fields);
+}
+
+export function deleteCode(id) {
+  return request(`/api/codes/${id}`, { method: "DELETE" });
+}
+
+export function listAnnotations({ documentId, codeId, status } = {}) {
+  const params = new URLSearchParams();
+  if (documentId) params.set("document_id", documentId);
+  if (codeId) params.set("code_id", codeId);
+  if (status) params.set("status", status);
+  const query = params.toString();
+  return request(`/api/annotations${query ? `?${query}` : ""}`);
+}
+
+export function createAnnotation(fields) {
+  return sendJson("/api/annotations", "POST", fields);
+}
+
+export function updateAnnotation(id, fields) {
+  return sendJson(`/api/annotations/${id}`, "PATCH", fields);
+}
+
+export function deleteAnnotation(id) {
+  return request(`/api/annotations/${id}`, { method: "DELETE" });
+}
+
+export function rejectAnnotation(id) {
+  return request(`/api/annotations/${id}/reject`, { method: "POST" });
+}
+
+export function bulkAnnotations(ids, action) {
+  return sendJson("/api/annotations/bulk", "POST", { ids, action });
 }
