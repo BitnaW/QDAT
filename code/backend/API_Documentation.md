@@ -146,3 +146,59 @@ Accept or reject several annotations at once. Request:
 ```
 
 Unknown ids are listed in `missing` instead of failing the request. **422** if `ids` is empty or `action` is invalid.
+
+## Autocoding
+
+### `POST /api/autocode/deductive`
+
+Suggests stored sentences for codes that already exist (deductive coding). Each code is described by `"name: description"` (or just the name) plus the text of its accepted annotations. Every stored sentence is compared with that description by meaning, and the best matches are saved as AI suggestions (`status: "suggested"`) for the researcher to accept or reject.
+
+Running it again replaces the earlier unverified suggestions of the selected codes (only within `document_ids`, if given). Accepted and manual annotations are never touched. A sentence that already has the code (any overlap) or that was rejected for the code is never suggested.
+
+Request (all fields optional):
+
+```json
+{ "code_ids": null, "document_ids": null, "threshold": 0.40, "top_k_per_code": 25 }
+```
+
+- `code_ids`: codes to run; `null` runs every code.
+- `document_ids`: documents to search; `null` searches every document.
+- `threshold`: minimum similarity, -1 to 1 (default 0.40).
+- `top_k_per_code`: most suggestions per code, 1 to 500 (default 25); `null` for no limit.
+
+Response: one entry per selected code, in codebook order, even when it has no suggestions. Suggestions are annotation objects (see above), best score first; `confidence_score` is the similarity clamped to 0..1.
+
+```json
+{
+  "threshold": 0.4,
+  "results": [
+    {
+      "code_id": "6f1c...",
+      "code_name": "Internet access",
+      "suggestion_count": 1,
+      "suggestions": [
+        {
+          "id": "0c9e...",
+          "document_id": "a1b2...",
+          "code_id": "6f1c...",
+          "start_char": 22,
+          "end_char": 60,
+          "selected_text": "Our broadband connection drops often.",
+          "confidence_score": 0.82,
+          "is_ai_suggested": true,
+          "is_verified": false,
+          "notes": null,
+          "created_at": "2026-11-30T21:00:00.000000Z",
+          "status": "suggested",
+          "code_name": "Internet access",
+          "code_color": "#2f7f78",
+          "filename": "interview1.txt"
+        }
+      ]
+    },
+    { "code_id": "9d3e...", "code_name": "Cost barriers", "suggestion_count": 0, "suggestions": [] }
+  ]
+}
+```
+
+Errors: **400** "Create at least one code first" when the codebook is empty; **400** "Upload documents first" when no sentences are stored; **404** for an unknown code or document id (the message names it); **422** invalid fields.
