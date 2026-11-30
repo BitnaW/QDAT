@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { getDocument, listCodes, listDocuments, searchSentences, uploadDocument } from "./api";
+import AutocodePage from "./autocode/AutocodePage";
 import CodeEditor from "./coding/CodeEditor";
 import CodeInspector from "./coding/CodeInspector";
 import CodeList from "./coding/CodeList";
@@ -10,7 +11,7 @@ function Icon({ children }) {
   return <span className="icon" aria-hidden="true">{children}</span>;
 }
 
-function SideNav({ documentCount, codeCount, onNewProject, collapsed, onToggle }) {
+function SideNav({ documentCount, codeCount, pendingCount, onNewProject, collapsed, onToggle }) {
   const [dataExpanded, setDataExpanded] = useState(false);
   const [codingExpanded, setCodingExpanded] = useState(false);
   return (
@@ -32,6 +33,7 @@ function SideNav({ documentCount, codeCount, onNewProject, collapsed, onToggle }
         <button className="sidebar-group-title" aria-expanded={codingExpanded} onClick={() => setCodingExpanded((expanded) => !expanded)}><span className="group-caret">{codingExpanded ? "⌄" : "›"}</span><Icon>▤</Icon>Coding</button>
         {codingExpanded && <nav className="primary-nav">
           <NavLink to="/codebook"><span>Codes</span> <span className="nav-count">{codeCount}</span></NavLink>
+          <NavLink to="/autocode"><span>Autocode</span> {pendingCount > 0 && <span className="nav-count pending-count" title="Suggestions to review">{pendingCount}</span>}</NavLink>
           <button className="sidebar-nav-item"><span>Sentiment</span></button>
           <button className="sidebar-nav-item"><span>Relationships</span></button>
           <button className="sidebar-nav-item"><span>Relationship types</span></button>
@@ -87,7 +89,7 @@ function HomeRibbon({ onImport }) {
     <div className="ribbon-tabs"><div className="ribbon-tab-list">{tabs.map((tab) => <button key={tab} className={activeTab === tab ? "active" : ""} onClick={() => setActiveTab(tab)}>{tab}</button>)}</div><div className="ribbon-actions"><button className="ribbon-icon-button" aria-label="Undo">↶</button><button className="ribbon-icon-button" aria-label="Redo">↷</button><span className="divider" /><button className="ribbon-import" onClick={onImport}><Icon>↑</Icon> Import</button><button className="ribbon-share">Share</button></div></div>
     <div className="ribbon-toolbar">
       <div className="ribbon-command-group"><span className="ribbon-label">Project</span><div className="ribbon-command-stack"><button className="ribbon-action"><b>＋</b><span>New</span></button><button className="ribbon-action"><b>▣</b><span>Open project</span></button><button className="ribbon-action"><b>⇧</b><span>Import sources</span></button></div></div>
-      <div className="ribbon-command-group"><span className="ribbon-label">Analyze</span><div className="ribbon-command-stack"><button className="ribbon-action"><b>▤</b><span>New code</span></button><button className="ribbon-action" onClick={() => navigate("/search")}><b>⌕</b><span>Find in project</span></button></div></div>
+      <div className="ribbon-command-group"><span className="ribbon-label">Analyze</span><div className="ribbon-command-stack"><button className="ribbon-action"><b>▤</b><span>New code</span></button><button className="ribbon-action" onClick={() => navigate("/search")}><b>⌕</b><span>Find in project</span></button><button className="ribbon-action" onClick={() => navigate("/autocode")}><b>✦</b><span>Autocode</span></button></div></div>
       <div className="ribbon-group context-group"><span className="ribbon-label">Context sensitive</span><small>{activeTab} tools are ready for the current project.</small></div>
       <label className="ribbon-find"><span>⌕</span><input placeholder="Find" /><kbd>Ctrl + F</kbd></label>
     </div>
@@ -225,7 +227,7 @@ function App() {
     window.addEventListener("pointermove", handlePointerMove);
     window.addEventListener("pointerup", stopResizing);
   };
-  return <div className="app-frame"><input ref={fileInput} type="file" accept=".txt,.md,.pdf,.docx" multiple hidden onChange={handleFiles} /><HomeRibbon onImport={importDocument} /><div className="app-shell"><SideNav documentCount={documents.length} codeCount={codes.length} collapsed={navCollapsed} onToggle={() => setNavCollapsed((value) => !value)} onNewProject={() => window.alert("New project creation will be available when project storage is connected.")} /><div className="app-main"><main className="content">{location.pathname === "/" ? <Overview documents={documents} codes={codes} /> : location.pathname === "/search" ? <SearchPage /> : workspace ? <div className="analysis-workspace" style={{ "--workspace-list-width": `${workspaceListWidth}px` }}><div className="workspace-list">{location.pathname === "/documents" ? <DocumentList documents={documents} selected={selectedDocument} onSelect={setSelectedDocument} onAdd={importDocument} /> : <CodeList codes={codes} selectedCode={selectedCode} onSelect={setSelectedCode} onAdd={() => setCodeEditor({ code: null })} />}</div><button className="workspace-resizer" onPointerDown={resizeWorkspaceList} aria-label="Resize files panel" />{location.pathname === "/documents" ? <DocumentReader doc={documentDetail} focusPassage={focusPassage} /> : <CodeReferences code={activeCode} codes={codes} onOpenPassage={openPassage} />}<CodeInspector code={activeCode} codes={codes} onEdit={() => setCodeEditor({ code: activeCode })} onDeleted={reloadCodes} onOpenPassage={openPassage} /></div> : <Overview documents={documents} codes={codes} />}</main>{codeEditor && <CodeEditor code={codeEditor.code} codes={codes} onSaved={codeSaved} onCancel={() => setCodeEditor(null)} />}<footer className="status-bar"><span><i className="online-dot" /> {status || "All changes saved"}</span><span>QDAT local workspace · v0.1.0</span></footer></div></div></div>;
+  return <div className="app-frame"><input ref={fileInput} type="file" accept=".txt,.md,.pdf,.docx" multiple hidden onChange={handleFiles} /><HomeRibbon onImport={importDocument} /><div className="app-shell"><SideNav documentCount={documents.length} codeCount={codes.length} pendingCount={codes.reduce((sum, code) => sum + code.suggestion_count, 0)} collapsed={navCollapsed} onToggle={() => setNavCollapsed((value) => !value)} onNewProject={() => window.alert("New project creation will be available when project storage is connected.")} /><div className="app-main"><main className="content">{location.pathname === "/" ? <Overview documents={documents} codes={codes} /> : location.pathname === "/search" ? <SearchPage /> : location.pathname === "/autocode" ? <AutocodePage codes={codes} documents={documents} reloadCodes={reloadCodes} openPassage={openPassage} /> : workspace ? <div className="analysis-workspace" style={{ "--workspace-list-width": `${workspaceListWidth}px` }}><div className="workspace-list">{location.pathname === "/documents" ? <DocumentList documents={documents} selected={selectedDocument} onSelect={setSelectedDocument} onAdd={importDocument} /> : <CodeList codes={codes} selectedCode={selectedCode} onSelect={setSelectedCode} onAdd={() => setCodeEditor({ code: null })} />}</div><button className="workspace-resizer" onPointerDown={resizeWorkspaceList} aria-label="Resize files panel" />{location.pathname === "/documents" ? <DocumentReader doc={documentDetail} focusPassage={focusPassage} /> : <CodeReferences code={activeCode} codes={codes} onOpenPassage={openPassage} />}<CodeInspector code={activeCode} codes={codes} onEdit={() => setCodeEditor({ code: activeCode })} onDeleted={reloadCodes} onOpenPassage={openPassage} /></div> : <Overview documents={documents} codes={codes} />}</main>{codeEditor && <CodeEditor code={codeEditor.code} codes={codes} onSaved={codeSaved} onCancel={() => setCodeEditor(null)} />}<footer className="status-bar"><span><i className="online-dot" /> {status || "All changes saved"}</span><span>QDAT local workspace · v0.1.0</span></footer></div></div></div>;
 }
 
 export default App;
