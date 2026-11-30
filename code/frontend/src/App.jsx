@@ -5,6 +5,8 @@ import CodeEditor from "./coding/CodeEditor";
 import CodeInspector from "./coding/CodeInspector";
 import CodeList from "./coding/CodeList";
 import CodeReferences from "./coding/CodeReferences";
+import DocumentReader from "./documents/DocumentReader";
+import { fileTypeLabel } from "./documents/fileType";
 
 function Icon({ children }) {
   return <span className="icon" aria-hidden="true">{children}</span>;
@@ -51,11 +53,6 @@ function SideNav({ documentCount, codeCount, onNewProject, collapsed, onToggle }
   );
 }
 
-function fileTypeLabel(filename) {
-  const extension = filename.split(".").pop().toLowerCase();
-  return { pdf: "PDF", docx: "DOC", md: "MD" }[extension] ?? "TXT";
-}
-
 function DocumentList({ documents, selected, onSelect, onAdd }) {
   return <section className="list-panel">
     <div className="panel-heading"><div><h2>Files</h2></div><button className="icon-button" aria-label="Add file" onClick={onAdd}>+</button></div>
@@ -63,19 +60,6 @@ function DocumentList({ documents, selected, onSelect, onAdd }) {
     <div className="list-items">{documents.map((doc) => <button className={`document-item ${selected === doc.id ? "selected" : ""}`} key={doc.id} onClick={() => onSelect(doc.id)}>
       <span className="file-icon">{fileTypeLabel(doc.filename)}</span><span className="item-copy"><strong>{doc.filename}</strong><small>{doc.sentence_count} sentences · {doc.character_count.toLocaleString()} characters</small></span><span className="item-menu">•••</span>
     </button>)}{documents.length === 0 && <p className="empty-note">No files yet. Use + to add one.</p>}</div>
-  </section>;
-}
-
-// focusPassage ({ documentId, startChar, endChar }) is passed in but not used yet;
-// highlighting the passage comes in a later issue.
-// eslint-disable-next-line no-unused-vars
-function DocumentReader({ doc, focusPassage }) {
-  if (!doc) return <section className="reader"><div className="document-page"><p className="empty-note">Select or add a file to read it.</p></div></section>;
-  return <section className="reader">
-    <div className="reader-toolbar"><div><strong>{doc.filename}</strong><small>Source document · {doc.sentence_count} sentences</small></div></div>
-    <div className="document-page"><div className="document-heading"><span className="document-type">{fileTypeLabel(doc.filename)}</span><div><h1>{doc.filename}</h1><p>{doc.character_count.toLocaleString()} characters</p></div></div>
-      <div className="document-text">{doc.text}</div>
-    </div>
   </section>;
 }
 
@@ -225,7 +209,7 @@ function App() {
     window.addEventListener("pointermove", handlePointerMove);
     window.addEventListener("pointerup", stopResizing);
   };
-  return <div className="app-frame"><input ref={fileInput} type="file" accept=".txt,.md,.pdf,.docx" multiple hidden onChange={handleFiles} /><HomeRibbon onImport={importDocument} /><div className="app-shell"><SideNav documentCount={documents.length} codeCount={codes.length} collapsed={navCollapsed} onToggle={() => setNavCollapsed((value) => !value)} onNewProject={() => window.alert("New project creation will be available when project storage is connected.")} /><div className="app-main"><main className="content">{location.pathname === "/" ? <Overview documents={documents} codes={codes} /> : location.pathname === "/search" ? <SearchPage /> : workspace ? <div className="analysis-workspace" style={{ "--workspace-list-width": `${workspaceListWidth}px` }}><div className="workspace-list">{location.pathname === "/documents" ? <DocumentList documents={documents} selected={selectedDocument} onSelect={setSelectedDocument} onAdd={importDocument} /> : <CodeList codes={codes} selectedCode={selectedCode} onSelect={setSelectedCode} onAdd={() => setCodeEditor({ code: null })} />}</div><button className="workspace-resizer" onPointerDown={resizeWorkspaceList} aria-label="Resize files panel" />{location.pathname === "/documents" ? <DocumentReader doc={documentDetail} focusPassage={focusPassage} /> : <CodeReferences code={activeCode} codes={codes} onOpenPassage={openPassage} />}<CodeInspector code={activeCode} codes={codes} onEdit={() => setCodeEditor({ code: activeCode })} onDeleted={reloadCodes} onOpenPassage={openPassage} /></div> : <Overview documents={documents} codes={codes} />}</main>{codeEditor && <CodeEditor code={codeEditor.code} codes={codes} onSaved={codeSaved} onCancel={() => setCodeEditor(null)} />}<footer className="status-bar"><span><i className="online-dot" /> {status || "All changes saved"}</span><span>QDAT local workspace · v0.1.0</span></footer></div></div></div>;
+  return <div className="app-frame"><input ref={fileInput} type="file" accept=".txt,.md,.pdf,.docx" multiple hidden onChange={handleFiles} /><HomeRibbon onImport={importDocument} /><div className="app-shell"><SideNav documentCount={documents.length} codeCount={codes.length} collapsed={navCollapsed} onToggle={() => setNavCollapsed((value) => !value)} onNewProject={() => window.alert("New project creation will be available when project storage is connected.")} /><div className="app-main"><main className="content">{location.pathname === "/" ? <Overview documents={documents} codes={codes} /> : location.pathname === "/search" ? <SearchPage /> : workspace ? <div className="analysis-workspace" style={{ "--workspace-list-width": `${workspaceListWidth}px` }}><div className="workspace-list">{location.pathname === "/documents" ? <DocumentList documents={documents} selected={selectedDocument} onSelect={setSelectedDocument} onAdd={importDocument} /> : <CodeList codes={codes} selectedCode={selectedCode} onSelect={setSelectedCode} onAdd={() => setCodeEditor({ code: null })} />}</div><button className="workspace-resizer" onPointerDown={resizeWorkspaceList} aria-label="Resize files panel" />{location.pathname === "/documents" ? <DocumentReader doc={documentDetail} focusPassage={focusPassage} reloadCodes={reloadCodes} /> : <CodeReferences code={activeCode} codes={codes} onOpenPassage={openPassage} />}<CodeInspector code={activeCode} codes={codes} onEdit={() => setCodeEditor({ code: activeCode })} onDeleted={reloadCodes} onOpenPassage={openPassage} /></div> : <Overview documents={documents} codes={codes} />}</main>{codeEditor && <CodeEditor code={codeEditor.code} codes={codes} onSaved={codeSaved} onCancel={() => setCodeEditor(null)} />}<footer className="status-bar"><span><i className="online-dot" /> {status || "All changes saved"}</span><span>QDAT local workspace · v0.1.0</span></footer></div></div></div>;
 }
 
 export default App;
