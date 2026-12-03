@@ -88,12 +88,13 @@ function Overview({ documents, codes }) {
   </div>;
 }
 
-function SearchPage() {
-  const [query, setQuery] = useState("");
-  const [submitted, setSubmitted] = useState(null);
-  const [threshold, setThreshold] = useState(25);
+// Search settings live in App so they survive a trip to a result's document and back.
+const INITIAL_SEARCH = { query: "", submitted: null, threshold: 25, limit: null };
+
+function SearchPage({ search, setSearch, openPassage }) {
+  const { query, submitted, threshold, limit } = search;
+  const update = (changes) => setSearch((current) => ({ ...current, ...changes }));
   const [results, setResults] = useState(null);
-  const [limit, setLimit] = useState(null);
   const [error, setError] = useState("");
 
   useEffect(() => {
@@ -113,13 +114,14 @@ function SearchPage() {
   const shownCount = Math.min(limit ?? found, found);
 
   const runSearch = (event) => {
-    if (event.key === "Enter" && query.trim()) setSubmitted({ query });
+    if (event.key === "Enter" && query.trim()) update({ submitted: { query }, limit: null });
   };
+  const open = (result) => openPassage(result.document_id, result.start_char, result.end_char);
 
-  return <div className="search-page"><p className="eyebrow">Explore your sources</p><h1>Semantic search</h1><p className="subtitle">Find meaning across your project, not just exact words.</p><div className="large-search"><Icon>⌕</Icon><input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={runSearch} placeholder="Try “barriers to access”" /><kbd>Enter</kbd></div>
-    <label className="threshold-control"><span>Minimum similarity <strong>{threshold}%</strong></span><input type="range" min="-100" max="100" value={threshold} onChange={(event) => setThreshold(Number(event.target.value))} /></label>
-    {found > 0 && <label className="threshold-control"><span>Maximum results <strong>{shownCount} of {found}</strong></span><input type="range" min="1" max={found} value={shownCount} onChange={(event) => setLimit(Number(event.target.value) >= found ? null : Number(event.target.value))} /></label>}
-    {error && <p className="search-error">{error}</p>}{results && <div className="search-results"><p>Showing {shownCount} of {found} related sentences</p>{results.slice(0, shownCount).map((result) => <div className="result" key={`${result.document_id}-${result.start_char}`}><strong>“{result.text}”</strong><small>{result.filename} · {Math.round(result.similarity * 100)}% semantic match</small></div>)}{results.length === 0 && <p>No sentences at or above {threshold}% similarity. Lower the minimum or upload more documents.</p>}</div>}</div>;
+  return <div className="search-page"><p className="eyebrow">Explore your sources</p><h1>Semantic search</h1><p className="subtitle">Find meaning across your project, not just exact words.</p><div className="large-search"><Icon>⌕</Icon><input autoFocus value={query} onChange={(event) => update({ query: event.target.value })} onKeyDown={runSearch} placeholder="Try “barriers to access”" /><kbd>Enter</kbd></div>
+    <label className="threshold-control"><span>Minimum similarity <strong>{threshold}%</strong></span><input type="range" min="-100" max="100" value={threshold} onChange={(event) => update({ threshold: Number(event.target.value) })} /></label>
+    {found > 0 && <label className="threshold-control"><span>Maximum results <strong>{shownCount} of {found}</strong></span><input type="range" min="1" max={found} value={shownCount} onChange={(event) => update({ limit: Number(event.target.value) >= found ? null : Number(event.target.value) })} /></label>}
+    {error && <p className="search-error">{error}</p>}{results && <div className="search-results"><p>Showing {shownCount} of {found} related sentences</p>{results.slice(0, shownCount).map((result) => <div className="result result-link" key={`${result.document_id}-${result.start_char}`} role="link" tabIndex={0} title={`Open ${result.filename} at this passage`} onClick={() => open(result)} onKeyDown={(event) => { if (event.key === "Enter") open(result); }}><strong>“{result.text}”</strong><small>{result.filename} · {Math.round(result.similarity * 100)}% semantic match<span className="result-open">Open in document →</span></small></div>)}{results.length === 0 && <p>No sentences at or above {threshold}% similarity. Lower the minimum or upload more documents.</p>}</div>}</div>;
 }
 
 function App() {
@@ -128,6 +130,7 @@ function App() {
   const [selectedCode, setSelectedCode] = useState(null);
   const [codeEditor, setCodeEditor] = useState(null); // null, { code: null } to create, or { code } to edit
   const [focusPassage, setFocusPassage] = useState(null);
+  const [search, setSearch] = useState(INITIAL_SEARCH);
   const [navCollapsed, setNavCollapsed] = useState(false);
   const [workspaceListWidth, setWorkspaceListWidth] = useState(255);
   const location = useLocation();
@@ -184,6 +187,15 @@ function App() {
       navigate("/documents");
     }
   };
+  // A focused passage belongs to one visit to the Files view: drop it when the
+  // user leaves Files, so reopening a document later doesn't re-flash it.
+  useEffect(() => {
+    if (location.pathname !== "/documents") setFocusPassage(null);
+  }, [location.pathname]);
+  const selectDocument = (documentId) => {
+    setSelectedDocument(documentId);
+    setFocusPassage(null);
+  };
   const openPassage = (documentId, startChar, endChar) => {
     setSelectedDocument(documentId);
     setFocusPassage({ documentId, startChar, endChar });
@@ -211,7 +223,7 @@ function App() {
     window.addEventListener("pointermove", handlePointerMove);
     window.addEventListener("pointerup", stopResizing);
   };
-  return <div className="app-frame"><input ref={fileInput} type="file" accept=".txt,.md,.pdf,.docx" multiple hidden onChange={handleFiles} /><HomeRibbon onImport={importDocument} /><div className="app-shell"><SideNav documentCount={documents.length} codeCount={codes.length} pendingCount={codes.reduce((sum, code) => sum + code.suggestion_count, 0)} collapsed={navCollapsed} onToggle={() => setNavCollapsed((value) => !value)} onNewProject={() => window.alert("New project creation will be available when project storage is connected.")} /><div className="app-main"><main className="content">{location.pathname === "/" ? <Overview documents={documents} codes={codes} /> : location.pathname === "/search" ? <SearchPage /> : location.pathname === "/autocode" ? <AutocodePage codes={codes} documents={documents} reloadCodes={reloadCodes} openPassage={openPassage} /> : workspace ? <div className="analysis-workspace" style={{ "--workspace-list-width": `${workspaceListWidth}px` }}><div className="workspace-list">{location.pathname === "/documents" ? <DocumentList documents={documents} selected={selectedDocument} onSelect={setSelectedDocument} onAdd={importDocument} /> : <CodeList codes={codes} selectedCode={selectedCode} onSelect={setSelectedCode} onAdd={() => setCodeEditor({ code: null })} />}</div><button className="workspace-resizer" onPointerDown={resizeWorkspaceList} aria-label="Resize files panel" />{location.pathname === "/documents" ? <DocumentReader doc={documentDetail} focusPassage={focusPassage} reloadCodes={reloadCodes} /> : <CodeReferences code={activeCode} codes={codes} onOpenPassage={openPassage} />}<CodeInspector code={activeCode} codes={codes} onEdit={() => setCodeEditor({ code: activeCode })} onDeleted={reloadCodes} onOpenPassage={openPassage} /></div> : <Overview documents={documents} codes={codes} />}</main>{codeEditor && <CodeEditor code={codeEditor.code} codes={codes} onSaved={codeSaved} onCancel={() => setCodeEditor(null)} />}<footer className="status-bar"><span><i className="online-dot" /> {status || "All changes saved"}</span><span>QDAT local workspace · v0.1.0</span></footer></div></div></div>;
+  return <div className="app-frame"><input ref={fileInput} type="file" accept=".txt,.md,.pdf,.docx" multiple hidden onChange={handleFiles} /><HomeRibbon onImport={importDocument} /><div className="app-shell"><SideNav documentCount={documents.length} codeCount={codes.length} pendingCount={codes.reduce((sum, code) => sum + code.suggestion_count, 0)} collapsed={navCollapsed} onToggle={() => setNavCollapsed((value) => !value)} onNewProject={() => window.alert("New project creation will be available when project storage is connected.")} /><div className="app-main"><main className="content">{location.pathname === "/" ? <Overview documents={documents} codes={codes} /> : location.pathname === "/search" ? <SearchPage search={search} setSearch={setSearch} openPassage={openPassage} /> : location.pathname === "/autocode" ? <AutocodePage codes={codes} documents={documents} reloadCodes={reloadCodes} openPassage={openPassage} /> : workspace ? <div className="analysis-workspace" style={{ "--workspace-list-width": `${workspaceListWidth}px` }}><div className="workspace-list">{location.pathname === "/documents" ? <DocumentList documents={documents} selected={selectedDocument} onSelect={selectDocument} onAdd={importDocument} /> : <CodeList codes={codes} selectedCode={selectedCode} onSelect={setSelectedCode} onAdd={() => setCodeEditor({ code: null })} />}</div><button className="workspace-resizer" onPointerDown={resizeWorkspaceList} aria-label="Resize files panel" />{location.pathname === "/documents" ? <DocumentReader doc={documentDetail} focusPassage={focusPassage} reloadCodes={reloadCodes} /> : <CodeReferences code={activeCode} codes={codes} onOpenPassage={openPassage} />}<CodeInspector code={activeCode} codes={codes} onEdit={() => setCodeEditor({ code: activeCode })} onDeleted={reloadCodes} onOpenPassage={openPassage} /></div> : <Overview documents={documents} codes={codes} />}</main>{codeEditor && <CodeEditor code={codeEditor.code} codes={codes} onSaved={codeSaved} onCancel={() => setCodeEditor(null)} />}<footer className="status-bar"><span><i className="online-dot" /> {status || "All changes saved"}</span><span>QDAT local workspace · v0.1.0</span></footer></div></div></div>;
 }
 
 export default App;
