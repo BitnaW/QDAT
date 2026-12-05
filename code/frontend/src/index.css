@@ -151,7 +151,7 @@ a { color: inherit; }
 .view-toggle { display: flex; border: 1px solid #bfc1c3; border-radius: 3px; }
 .view-toggle button { border: 0; background: #fff; color: #555; padding: 6px 10px; font-size: 10px; }
 .view-toggle button.active { background: #f8e9ec; color: var(--crimson); font-weight: 700; }
-.home-layout { display: grid; grid-template-columns: minmax(420px, 1fr) 220px; gap: 12px; margin-top: 28px; }
+.home-layout { display: grid; grid-template-columns: minmax(420px, 1fr); gap: 12px; margin-top: 28px; }
 .home-navigation, .home-detail, .home-properties { border: 1px solid #c9cacb; border-radius: 3px; background: #fff; }
 .home-navigation, .home-properties { padding: 14px 10px; }
 .home-panel-title, .detail-heading, .card-title { display: flex; align-items: center; justify-content: space-between; }
@@ -173,7 +173,7 @@ a { color: inherit; }
 .progress-header { color: #555; font-size: 10px; }.progress-header strong { color: var(--crimson); }
 .progress-track { height: 7px; margin: 8px 0; border-radius: 4px; background: #e4e4e4; overflow: hidden; }.progress-track span { display: block; width: 38%; height: 100%; background: var(--crimson); }
 .progress-meta { color: #777; font-size: 8px; }
-.home-summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); margin: 16px 0 20px; }
+.home-summary-grid { display: grid; grid-template-columns: repeat(3, 1fr); margin: 16px 0 20px; }
 .home-summary-grid div { border-right: 1px solid #dedfe0; text-align: center; }.home-summary-grid div:last-child { border: 0; }
 .home-summary-grid strong, .home-summary-grid span { display: block; }.home-summary-grid strong { color: var(--crimson); font-size: 18px; }.home-summary-grid span { margin-top: 3px; color: #777; font-size: 9px; }
 .detail-section { padding-top: 13px; }.recent-item { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid #eee; padding: 8px 0; text-decoration: none; }.recent-item span:not(.file-icon) { min-width: 0; flex: 1; }.recent-item strong, .recent-item small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.recent-item strong { color: #444; font-size: 10px; }.recent-item small { color: #777; font-size: 8px; margin-top: 3px; }.recent-item > b { color: var(--crimson); }
