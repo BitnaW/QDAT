@@ -186,10 +186,9 @@ def find_themes(
     for index, label in enumerate(labels):
         groups.setdefault(int(label), []).append(index)
     kept = [members for members in groups.values() if len(members) >= min_cluster_size]
-    unclustered = count - sum(len(members) for members in kept)
-
     kept.sort(key=lambda members: (-len(members), min(candidates[i].order for i in members)))
     kept = kept[:max_themes]
+    unclustered = count - sum(len(members) for members in kept)
     keywords = _keywords([c.text for c in candidates], kept)
 
     themes: list[Theme] = []
