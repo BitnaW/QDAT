@@ -1,27 +1,20 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { NavLink, Route, Routes, useLocation, useNavigate } from "react-router-dom";
-import { getDocument, listDocuments, searchSentences, uploadDocument } from "./api";
-
-const codes = [
-  { id: "broadband", name: "Broadband Issues", count: 18, color: "#2f7f78" },
-  { id: "trust", name: "Social Trust", count: 11, color: "#a9683d" },
-  { id: "cost", name: "Cost Barriers", count: 9, color: "#7862a5" },
-  { id: "infrastructure", name: "Infrastructure", count: 7, color: "#4b72a6", parent: "Broadband Issues" },
-];
-
-const transcript = [
-  { speaker: "Interviewer", text: "Can you tell me about your experience getting reliable internet access?", time: "00:01:14" },
-  { speaker: "Participant", text: "We have had trouble with the connection for years. It is especially difficult during the winter when the roads are bad.", time: "00:01:32", code: "Broadband Issues", color: "#bfe5df" },
-  { speaker: "Participant", text: "The service is available, but the cost is more than our family can afford. We have to choose between internet and other necessities.", time: "00:02:06", code: "Cost Barriers", color: "#e3d8f1" },
-  { speaker: "Interviewer", text: "How does that affect your community?", time: "00:02:41" },
-  { speaker: "Participant", text: "People want to participate and stay connected. There is a lot of trust in our neighbors, but not always in the providers.", time: "00:02:55", code: "Social Trust", color: "#f0d7c6" },
-];
+import { getDocument, listCodes, listDocuments, uploadDocument } from "./api";
+import AutocodePage from "./autocode/AutocodePage";
+import CodeEditor from "./coding/CodeEditor";
+import CodeInspector from "./coding/CodeInspector";
+import CodeList from "./coding/CodeList";
+import CodeReferences from "./coding/CodeReferences";
+import DocumentReader from "./documents/DocumentReader";
+import { fileTypeLabel } from "./documents/fileType";
+import SearchPage, { INITIAL_SEARCH } from "./search/SearchPage";
 
 function Icon({ children }) {
   return <span className="icon" aria-hidden="true">{children}</span>;
 }
 
-function SideNav({ documentCount, onNewProject, collapsed, onToggle }) {
+function SideNav({ documentCount, codeCount, pendingCount, onNewProject, collapsed, onToggle }) {
   const [dataExpanded, setDataExpanded] = useState(false);
   const [codingExpanded, setCodingExpanded] = useState(false);
   return (
@@ -42,7 +35,8 @@ function SideNav({ documentCount, onNewProject, collapsed, onToggle }) {
       <div className="sidebar-group">
         <button className="sidebar-group-title" aria-expanded={codingExpanded} onClick={() => setCodingExpanded((expanded) => !expanded)}><span className="group-caret">{codingExpanded ? "⌄" : "›"}</span><Icon>▤</Icon>Coding</button>
         {codingExpanded && <nav className="primary-nav">
-          <NavLink to="/codebook"><span>Codes</span> <span className="nav-count">4</span></NavLink>
+          <NavLink to="/codebook"><span>Codes</span> <span className="nav-count">{codeCount}</span></NavLink>
+          <NavLink to="/autocode"><span>Autocode</span> {pendingCount > 0 && <span className="nav-count pending-count" title="Suggestions to review">{pendingCount}</span>}</NavLink>
           <button className="sidebar-nav-item"><span>Sentiment</span></button>
           <button className="sidebar-nav-item"><span>Relationships</span></button>
           <button className="sidebar-nav-item"><span>Relationship types</span></button>
@@ -62,11 +56,6 @@ function SideNav({ documentCount, onNewProject, collapsed, onToggle }) {
   );
 }
 
-function fileTypeLabel(filename) {
-  const extension = filename.split(".").pop().toLowerCase();
-  return { pdf: "PDF", docx: "DOC", md: "MD" }[extension] ?? "TXT";
-}
-
 function DocumentList({ documents, selected, onSelect, onAdd }) {
   return <section className="list-panel">
     <div className="panel-heading"><div><h2>Files</h2></div><button className="icon-button" aria-label="Add file" onClick={onAdd}>+</button></div>
@@ -77,51 +66,6 @@ function DocumentList({ documents, selected, onSelect, onAdd }) {
   </section>;
 }
 
-function CodeList({ selectedCode, onSelect }) {
-  return <section className="list-panel code-list-panel">
-    <div className="panel-heading"><div><h2>Code system</h2><p>4 codes · 45 references</p></div><button className="icon-button" aria-label="Add code">+</button></div>
-    <label className="filter-input"><Icon>⌕</Icon><input placeholder="Filter codes" /><kbd>/</kbd></label>
-    <div className="code-items">{codes.map((code) => <button className={`code-item ${selectedCode === code.id ? "selected" : ""} ${code.parent ? "child-code" : ""}`} key={code.id} onClick={() => onSelect(code.id)}>
-      <span className="code-swatch" style={{ "--code-color": code.color }} /><span className="item-copy"><strong>{code.name}</strong><small>{code.parent ? `↳ ${code.parent}` : "Parent code"}</small></span><span className="code-count">{code.count}</span>
-    </button>)}</div>
-    <button className="add-code">+ Add a code</button>
-  </section>;
-}
-
-function Reader({ selectedCode, onSelectCode }) {
-  const active = codes.find((code) => code.id === selectedCode);
-  return <section className="reader">
-    <div className="reader-toolbar"><div><strong>Interview 01 - Rural Broadband</strong><small>Source document · 24 KB</small></div><div className="reader-tools"><button className="tool-active">▤ Annotate</button><button>☷</button><button>•••</button></div></div>
-    <div className="document-page"><div className="document-heading"><span className="document-type">TXT</span><div><h1>Interview 01 - Rural Broadband</h1><p>Participant interview · October 18, 2026</p></div></div>
-      <div className="transcript">{transcript.map((line, index) => <div className={`transcript-line ${line.code ? "annotated" : ""}`} key={`${line.speaker}-${index}`}>
-        <span className="line-time">{line.time}</span><div className="line-content"><span className="speaker">{line.speaker}</span><p>{line.code ? <mark style={{ "--highlight-color": line.color }} onClick={() => onSelectCode(codes.find((code) => code.name === line.code)?.id)}>{line.text}</mark> : line.text}</p></div>{line.code && <span className="annotation-tag" style={{ "--annotation-color": line.color }}>{line.code}</span>}
-      </div>)}</div>
-      <button className="selection-hint">Select text to code it <span>→</span></button>
-    </div>
-  </section>;
-}
-
-function DocumentReader({ doc }) {
-  if (!doc) return <section className="reader"><div className="document-page"><p className="empty-note">Select or add a file to read it.</p></div></section>;
-  return <section className="reader">
-    <div className="reader-toolbar"><div><strong>{doc.filename}</strong><small>Source document · {doc.sentence_count} sentences</small></div></div>
-    <div className="document-page"><div className="document-heading"><span className="document-type">{fileTypeLabel(doc.filename)}</span><div><h1>{doc.filename}</h1><p>{doc.character_count.toLocaleString()} characters</p></div></div>
-      <div className="document-text">{doc.text}</div>
-    </div>
-  </section>;
-}
-
-function Inspector({ selectedCode }) {
-  const code = codes.find((item) => item.id === selectedCode) || codes[0];
-  return <aside className="inspector"><div className="inspector-heading"><span>Inspector</span><button aria-label="Close inspector">×</button></div>
-    <div className="inspector-content"><div className="inspector-code-title"><span className="large-swatch" style={{ "--code-color": code.color }} /><div><h2>{code.name}</h2><p>Code</p></div></div><div className="inspector-actions"><button>Edit</button><button>•••</button></div>
-      <div className="inspector-stat"><strong>{code.count}</strong><span>references across 2 documents</span></div>
-      <div className="inspector-section"><h3>Definition</h3><p>Passages that describe access, availability, or reliability of broadband internet service.</p></div>
-      <div className="inspector-section"><h3>Recent references <span>View all</span></h3><button className="reference"><strong>Interview 01</strong><small>“We have had trouble with the connection for years...”</small><span>00:01:32</span></button><button className="reference"><strong>Interview 02</strong><small>“The connection drops whenever the weather changes...”</small><span>00:04:18</span></button></div>
-    </div>
-  </aside>;
-}
-
 function HomeRibbon({ onImport }) {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState("Home");
@@ -130,57 +74,28 @@ function HomeRibbon({ onImport }) {
     <div className="ribbon-tabs"><div className="ribbon-tab-list">{tabs.map((tab) => <button key={tab} className={activeTab === tab ? "active" : ""} onClick={() => setActiveTab(tab)}>{tab}</button>)}</div><div className="ribbon-actions"><button className="ribbon-icon-button" aria-label="Undo">↶</button><button className="ribbon-icon-button" aria-label="Redo">↷</button><span className="divider" /><button className="ribbon-import" onClick={onImport}><Icon>↑</Icon> Import</button><button className="ribbon-share">Share</button></div></div>
     <div className="ribbon-toolbar">
       <div className="ribbon-command-group"><span className="ribbon-label">Project</span><div className="ribbon-command-stack"><button className="ribbon-action"><b>＋</b><span>New</span></button><button className="ribbon-action"><b>▣</b><span>Open project</span></button><button className="ribbon-action"><b>⇧</b><span>Import sources</span></button></div></div>
-      <div className="ribbon-command-group"><span className="ribbon-label">Analyze</span><div className="ribbon-command-stack"><button className="ribbon-action"><b>▤</b><span>New code</span></button><button className="ribbon-action" onClick={() => navigate("/search")}><b>⌕</b><span>Find in project</span></button></div></div>
+      <div className="ribbon-command-group"><span className="ribbon-label">Analyze</span><div className="ribbon-command-stack"><button className="ribbon-action"><b>▤</b><span>New code</span></button><button className="ribbon-action" onClick={() => navigate("/search")}><b>⌕</b><span>Find in project</span></button><button className="ribbon-action" onClick={() => navigate("/autocode")}><b>✦</b><span>Autocode</span></button></div></div>
       <div className="ribbon-group context-group"><span className="ribbon-label">Context sensitive</span><small>{activeTab} tools are ready for the current project.</small></div>
       <label className="ribbon-find"><span>⌕</span><input placeholder="Find" /><kbd>Ctrl + F</kbd></label>
     </div>
   </div>;
 }
 
-function Overview({ documents }) {
+function Overview({ documents, codes }) {
+  const references = codes.reduce((sum, code) => sum + code.reference_count, 0);
   return <div className="overview-page"><div className="welcome-row"><div><p className="eyebrow">Project home</p><h1>Test Study</h1></div><div className="view-toggle"><button className="active">▦ List</button><button>▦ Detail</button></div></div>
-    <div className="home-layout"><section className="home-detail"><div className="detail-heading"><div><span className="detail-kicker">PROJECT</span><h2>Test Study</h2></div><button className="outline-button">Properties</button></div><div className="progress-card"><div className="progress-header"><span>Project progress</span><strong>38%</strong></div><div className="progress-track"><span /></div><div className="progress-meta"><span>{documents.length} documents imported</span><span>45 references coded</span><span>2 clusters to review</span></div></div><div className="home-summary-grid"><div><strong>{documents.length}</strong><span>Sources</span></div><div><strong>4</strong><span>Codes</span></div><div><strong>45</strong><span>References</span></div><div><strong>2</strong><span>Clusters</span></div></div><div className="detail-section"><div className="card-title"><h2>Recent items</h2><button>View all →</button></div>{documents.slice(0, 3).map((doc) => <NavLink to="/documents" className="recent-item" key={doc.id}><span className="file-icon">{fileTypeLabel(doc.filename)}</span><span><strong>{doc.filename}</strong><small>{doc.sentence_count} sentences</small></span><b>›</b></NavLink>)}</div></section>
+    <div className="home-layout"><section className="home-detail"><div className="detail-heading"><div><span className="detail-kicker">PROJECT</span><h2>Test Study</h2></div><button className="outline-button">Properties</button></div><div className="progress-card"><div className="progress-header"><span>Project progress</span><strong>38%</strong></div><div className="progress-track"><span /></div><div className="progress-meta"><span>{documents.length} documents imported</span><span>{references} references coded</span><span>2 clusters to review</span></div></div><div className="home-summary-grid"><div><strong>{documents.length}</strong><span>Sources</span></div><div><strong>{codes.length}</strong><span>Codes</span></div><div><strong>{references}</strong><span>References</span></div><div><strong>2</strong><span>Clusters</span></div></div><div className="detail-section"><div className="card-title"><h2>Recent items</h2><button>View all →</button></div>{documents.slice(0, 3).map((doc) => <NavLink to="/documents" className="recent-item" key={doc.id}><span className="file-icon">{fileTypeLabel(doc.filename)}</span><span><strong>{doc.filename}</strong><small>{doc.sentence_count} sentences</small></span><b>›</b></NavLink>)}</div></section>
       <aside className="home-properties"><div className="home-panel-title"><h2>Properties</h2><button>×</button></div><span className="property-type">PROJECT</span><h3>Test Study</h3><p>Created October 18, 2026</p><div className="property-row"><span>Owner</span><strong>Bitna W.</strong></div><div className="property-row"><span>Location</span><strong>Local workspace</strong></div><div className="property-row"><span>Last saved</span><strong>Just now</strong></div><button className="edit-properties">Edit properties</button></aside></div>
   </div>;
 }
 
-function SearchPage() {
-  const [query, setQuery] = useState("");
-  const [submitted, setSubmitted] = useState(null);
-  const [threshold, setThreshold] = useState(25);
-  const [results, setResults] = useState(null);
-  const [limit, setLimit] = useState(null);
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    if (!submitted) return;
-    const timer = setTimeout(async () => {
-      setError("");
-      try {
-        setResults((await searchSentences(submitted.query, threshold / 100)).results);
-      } catch (err) {
-        setError(err.message);
-      }
-    }, 150);
-    return () => clearTimeout(timer);
-  }, [submitted, threshold]);
-
-  const found = results?.length ?? 0;
-  const shownCount = Math.min(limit ?? found, found);
-
-  const runSearch = (event) => {
-    if (event.key === "Enter" && query.trim()) setSubmitted({ query });
-  };
-
-  return <div className="search-page"><p className="eyebrow">Explore your sources</p><h1>Semantic search</h1><p className="subtitle">Find meaning across your project, not just exact words.</p><div className="large-search"><Icon>⌕</Icon><input autoFocus value={query} onChange={(event) => setQuery(event.target.value)} onKeyDown={runSearch} placeholder="Try “barriers to access”" /><kbd>Enter</kbd></div>
-    <label className="threshold-control"><span>Minimum similarity <strong>{threshold}%</strong></span><input type="range" min="-100" max="100" value={threshold} onChange={(event) => setThreshold(Number(event.target.value))} /></label>
-    {found > 0 && <label className="threshold-control"><span>Maximum results <strong>{shownCount} of {found}</strong></span><input type="range" min="1" max={found} value={shownCount} onChange={(event) => setLimit(Number(event.target.value) >= found ? null : Number(event.target.value))} /></label>}
-    {error && <p className="search-error">{error}</p>}{results && <div className="search-results"><p>Showing {shownCount} of {found} related sentences</p>{results.slice(0, shownCount).map((result) => <div className="result" key={`${result.document_id}-${result.start_char}`}><strong>“{result.text}”</strong><small>{result.filename} · {Math.round(result.similarity * 100)}% semantic match</small></div>)}{results.length === 0 && <p>No sentences at or above {threshold}% similarity. Lower the minimum or upload more documents.</p>}</div>}</div>;
-}
-
 function App() {
   const [selectedDocument, setSelectedDocument] = useState(null);
-  const [selectedCode, setSelectedCode] = useState("broadband");
+  const [codes, setCodes] = useState([]);
+  const [selectedCode, setSelectedCode] = useState(null);
+  const [codeEditor, setCodeEditor] = useState(null); // null, { code: null } to create, or { code } to edit
+  const [focusPassage, setFocusPassage] = useState(null);
+  const [search, setSearch] = useState(INITIAL_SEARCH);
   const [navCollapsed, setNavCollapsed] = useState(false);
   const [workspaceListWidth, setWorkspaceListWidth] = useState(255);
   const location = useLocation();
@@ -198,6 +113,17 @@ function App() {
       })
       .catch((err) => setStatus(`Cannot reach the backend: ${err.message}`));
   }, []);
+
+  const reloadCodes = useCallback(async () => {
+    const loaded = await listCodes();
+    setCodes(loaded);
+    setSelectedCode((current) => (loaded.some((code) => code.id === current) ? current : loaded[0]?.id ?? null));
+    return loaded;
+  }, []);
+
+  useEffect(() => {
+    reloadCodes().catch((err) => setStatus(`Cannot reach the backend: ${err.message}`));
+  }, [reloadCodes]);
 
   useEffect(() => {
     if (!selectedDocument) {
@@ -226,6 +152,27 @@ function App() {
       navigate("/documents");
     }
   };
+  // A focused passage belongs to one visit to the Files view: drop it when the
+  // user leaves Files, so reopening a document later doesn't re-flash it.
+  useEffect(() => {
+    if (location.pathname !== "/documents") setFocusPassage(null);
+  }, [location.pathname]);
+  const selectDocument = (documentId) => {
+    setSelectedDocument(documentId);
+    setFocusPassage(null);
+  };
+  const openPassage = (documentId, startChar, endChar) => {
+    setSelectedDocument(documentId);
+    setFocusPassage({ documentId, startChar, endChar });
+    navigate("/documents");
+  };
+  const codeSaved = async (saved) => {
+    if (!codeEditor?.code) setSearch((current) => ({ ...current, codeId: saved.id }));
+    setCodeEditor(null);
+    await reloadCodes().catch((err) => setStatus(err.message));
+    setSelectedCode(saved.id);
+  };
+  const activeCode = codes.find((code) => code.id === selectedCode) ?? null;
   const workspace = location.pathname === "/documents" || location.pathname === "/codebook";
   const importDocument = () => fileInput.current?.click();
   const resizeWorkspaceList = (event) => {
@@ -242,7 +189,7 @@ function App() {
     window.addEventListener("pointermove", handlePointerMove);
     window.addEventListener("pointerup", stopResizing);
   };
-  return <div className="app-frame"><input ref={fileInput} type="file" accept=".txt,.md,.pdf,.docx" multiple hidden onChange={handleFiles} /><HomeRibbon onImport={importDocument} /><div className="app-shell"><SideNav documentCount={documents.length} collapsed={navCollapsed} onToggle={() => setNavCollapsed((value) => !value)} onNewProject={() => window.alert("New project creation will be available when project storage is connected.")} /><div className="app-main"><main className="content">{location.pathname === "/" ? <Overview documents={documents} /> : location.pathname === "/search" ? <SearchPage /> : workspace ? <div className="analysis-workspace" style={{ "--workspace-list-width": `${workspaceListWidth}px` }}><div className="workspace-list">{location.pathname === "/documents" ? <DocumentList documents={documents} selected={selectedDocument} onSelect={setSelectedDocument} onAdd={importDocument} /> : <CodeList selectedCode={selectedCode} onSelect={setSelectedCode} />}</div><button className="workspace-resizer" onPointerDown={resizeWorkspaceList} aria-label="Resize files panel" />{location.pathname === "/documents" ? <DocumentReader doc={documentDetail} /> : <Reader selectedCode={selectedCode} onSelectCode={setSelectedCode} />}<Inspector selectedCode={selectedCode} /></div> : <Overview documents={documents} />}</main><footer className="status-bar"><span><i className="online-dot" /> {status || "All changes saved"}</span><span>QDAT local workspace · v0.1.0</span></footer></div></div></div>;
+  return <div className="app-frame"><input ref={fileInput} type="file" accept=".txt,.md,.pdf,.docx" multiple hidden onChange={handleFiles} /><HomeRibbon onImport={importDocument} /><div className="app-shell"><SideNav documentCount={documents.length} codeCount={codes.length} pendingCount={codes.reduce((sum, code) => sum + code.suggestion_count, 0)} collapsed={navCollapsed} onToggle={() => setNavCollapsed((value) => !value)} onNewProject={() => window.alert("New project creation will be available when project storage is connected.")} /><div className="app-main"><main className="content">{location.pathname === "/" ? <Overview documents={documents} codes={codes} /> : location.pathname === "/search" ? <SearchPage search={search} setSearch={setSearch} openPassage={openPassage} codes={codes} reloadCodes={reloadCodes} onNewCode={() => setCodeEditor({ code: null })} /> : location.pathname === "/autocode" ? <AutocodePage codes={codes} documents={documents} reloadCodes={reloadCodes} openPassage={openPassage} /> : workspace ? <div className="analysis-workspace" style={{ "--workspace-list-width": `${workspaceListWidth}px` }}><div className="workspace-list">{location.pathname === "/documents" ? <DocumentList documents={documents} selected={selectedDocument} onSelect={selectDocument} onAdd={importDocument} /> : <CodeList codes={codes} selectedCode={selectedCode} onSelect={setSelectedCode} onAdd={() => setCodeEditor({ code: null })} />}</div><button className="workspace-resizer" onPointerDown={resizeWorkspaceList} aria-label="Resize files panel" />{location.pathname === "/documents" ? <DocumentReader doc={documentDetail} focusPassage={focusPassage} reloadCodes={reloadCodes} /> : <CodeReferences code={activeCode} codes={codes} onOpenPassage={openPassage} />}<CodeInspector code={activeCode} codes={codes} onEdit={() => setCodeEditor({ code: activeCode })} onDeleted={reloadCodes} onOpenPassage={openPassage} /></div> : <Overview documents={documents} codes={codes} />}</main>{codeEditor && <CodeEditor code={codeEditor.code} codes={codes} onSaved={codeSaved} onCancel={() => setCodeEditor(null)} />}<footer className="status-bar"><span><i className="online-dot" /> {status || "All changes saved"}</span><span>QDAT local workspace · v0.1.0</span></footer></div></div></div>;
 }
 
 export default App;

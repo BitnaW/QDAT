@@ -6,6 +6,9 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.autocoding.api import router as autocoding_router
+from app.coding import CodingStore
+from app.coding.api import router as coding_router
 from app.embedding import get_embedding_service
 from app.parser import (
     EmptyDocumentError,
@@ -28,6 +31,7 @@ async def lifespan(app: FastAPI):
     os.environ.setdefault("QDAT_EMBEDDING_MODEL", "minilm")
     app.state.embedding_service = get_embedding_service()
     app.state.store = SentenceStore()
+    app.state.coding_store = CodingStore()
     yield
 
 
@@ -40,6 +44,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+app.include_router(coding_router)
+app.include_router(autocoding_router)
 
 
 @app.get("/api/health")
