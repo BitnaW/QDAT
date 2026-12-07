@@ -101,18 +101,22 @@ pytest
 
 ## Functionality
 
-This walkthrough follows the Sprint 2 branch.
-
-1. **Dashboard.** The landing page of the application.
-2. **Documents.** Upload a .txt, .md, .pdf, or .docx file. The backend splits it into segments, records where each segment starts and ends in the original text, and stores the segments and their embeddings locally.
-3. **Search.** Type a word or phrase. QDAT returns passages with similar meaning, ranked by a similarity score, even when they do not share the same words.
-4. **Codebook.** This page is a layout for now. Creating and managing codes is planned for Sprint 3.
+1. **Files.** Import one or more .txt, .md, .pdf, or .docx files. Each file shows its sentence and character counts, and clicking it opens the full text.
+2. **Search.** Type a word or phrase. QDAT returns sentences with similar meaning, ranked by similarity. The minimum similarity slider changes how strict the match is, and the maximum results slider limits how many are shown. Clicking a result opens the document at that passage.
+3. **Codebook.** Create codes with a name, description, color, and optional parent. Select a code to see every passage coded with it, and click a passage to jump to it.
+4. **Manual coding.** From search results, choose a code to apply it to a passage. Coded passages are highlighted in the document reader in the code's color.
+5. **Autocode, Suggest from codebook.** Choose codes and documents and run it. QDAT finds the sentences that best match each code and lists them as suggestions. Accept or reject them one at a time or in bulk.
+6. **Autocode, Discover themes.** QDAT groups similar sentences into candidate themes with keywords and example sentences. Accepting a theme creates a new AI generated code and its suggestions.
 
 ## Known Problems
 
-* Automatic coding, clustering, and code management are not implemented yet, and the Codebook page does not create codes.
-* The clients asked on November 3 for document summaries, manual coding from the search page, a button that jumps to a result's location in its document, removing results, and similarity range filters. These are planned for Sprint 3.
-* The first run needs an internet connection to download the embedding model.
+* Everything is stored in memory. Restarting the backend removes all documents, codes, and annotations, and the file list will be empty even if the page looks the same.
+* Passages cannot yet be coded by selecting text directly in the document reader, only from search results and suggestions.
+* Page headers, footers, and other irrelevant text in PDFs and Word files can appear as search results.
+* Only the all-MiniLM-L6-v2 model is available, so other models have not been compared.
+* Document summaries and removing individual results from a search are not built.
+* The New Project button only shows a message because project storage does not exist yet.
+* If Vite starts on a port other than 5173 or 3000, the backend will block its requests because of its CORS settings.
 
 
 ## Additional Documentation
