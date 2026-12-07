@@ -1,49 +1,59 @@
 # QDAT Backend
 
-This is the Python backend for QDAT. Right now it just has a basic FastAPI
-server and a test endpoint, but more features are planned.
+The Python backend for QDAT. It is a FastAPI server that parses documents into sentences, embeds them locally, searches by meaning, and stores codes and coded passages. Everything runs on the local machine and all data is kept in memory, so it is lost when the server stops.
+
+## Layout
+
+* `app/main.py` holds the document and search endpoints and starts the app
+* `app/parser.py` reads .txt, .md, .pdf, and .docx files and splits them into sentences with character positions
+* `app/embedding/` is the embedding model interface, the MiniLM model, and a registry for swapping models
+* `app/search/store.py` stores documents, sentences, and vectors, and finds the closest sentences to a query
+* `app/coding/` is the codebook and annotation store and its API
+* `app/autocoding/` is deductive autocoding, theme discovery, and their API
+* `tests/` holds 64 pytest tests
 
 ## Running it locally
 
-Open PowerShell in this folder:
+On macOS or Linux
 
-```powershell
+```bash
 cd code/backend
-```
-
-Create a virtual environment and activate it:
-
-```powershell
-py -m venv .venv
-.\.venv\Scripts\Activate.ps1
-```
-
-Install the packages:
-
-```powershell
+python3 -m venv .venv
+source .venv/bin/activate
 python -m pip install -r requirements.txt
-```
-
-Start the server:
-
-```powershell
 python -m uvicorn app.main:app --reload
 ```
 
-If PowerShell blocks `Activate.ps1`, you can use the virtual environment
-without activating it:
+On Windows PowerShell
+
+```powershell
+cd code\backend
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m uvicorn app.main:app --reload
+```
+
+If PowerShell blocks `Activate.ps1`, run this once and try activating again
+
+```powershell
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
+```
+
+You can also skip activation by calling the environment's Python directly
 
 ```powershell
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
 ```
 
-The backend should now be running at <http://127.0.0.1:8000>.
+The server loads the all-MiniLM-L6-v2 model at startup, so the first start downloads the model and takes a while. It then runs at <http://127.0.0.1:8000>.
+
+To use a different registered model, set the `QDAT_EMBEDDING_MODEL` environment variable.
 
 ## Test endpoint
 
-Go to <http://127.0.0.1:8000/api/health> in a browser. If everything is
-working, it should return:
+Go to <http://127.0.0.1:8000/api/health> in a browser. If everything is working, it should return
 
 ```json
 {
@@ -52,21 +62,11 @@ working, it should return:
 }
 ```
 
-FastAPI also provides automatic API documentation at
-<http://127.0.0.1:8000/docs>.
-
-If PowerShell does not allow the virtual environment activation command, run
-this once and then try activating it again
-
-```powershell
-Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
-```
+FastAPI also provides automatic API documentation at <http://127.0.0.1:8000/docs>.
 
 ## Document parsing endpoint
 
-`POST /api/documents/parse` accepts a file upload (`.txt`, `.md`, `.pdf`,
-`.docx`) and returns every sentence with its position in the extracted text.
-The field names match the `document_chunks` table:
+`POST /api/documents/parse` accepts a file upload (`.txt`, `.md`, `.pdf`, `.docx`) and returns every sentence with its position in the extracted text. The field names match the planned PostgreSQL tables.
 
 ```json
 {
@@ -79,18 +79,17 @@ The field names match the `document_chunks` table:
 }
 ```
 
-`text[start_char:end_char]` is always exactly the sentence text. Unsupported
-file types return 415 and empty documents return 422. Parsing runs entirely
-locally.
+`text[start_char:end_char]` is always exactly the sentence text. Unsupported file types return 415 and empty documents return 422. Parsing runs entirely locally.
 
 ## Running the tests
 
-```powershell
+```bash
 python -m pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-`tests/test_embedding_service.py` is a manual script that downloads the real
-MiniLM model, so `pytest` skips it. Run it with
-`python -m tests.test_embedding_service`.
+The tests use a fake keyword embedding model and never load the real one. `tests/test_embedding_service.py` is a manual script that downloads the real MiniLM model, so `pytest` skips it. Run it with `python -m tests.test_embedding_service`.
 
+## More documentation
+
+See [API_Documentation.md](API_Documentation.md) for every endpoint, and the architecture and data model documents in `Reports/CptS421_Report`.
