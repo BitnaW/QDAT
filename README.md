@@ -31,11 +31,12 @@ Current status (end of Sprint 3)
 * A hierarchical codebook with nested, colored codes, undo/redo history, and code refactoring (merge and split)
 * Manual coding from search results and by selecting/highlighting text directly in the document reader, with accepted passages highlighted in the code's color
 * Autocoding suggestions for existing codes (deductive), and theme discovery (inductive) that groups similar sentences
-* Explore views for code-by-document matrices, researcher notes, and summary reports
+* Explore views for code-by-document matrices, researcher notes, and summary reports with CSV export
+* Document summaries made of each document's key sentences
 * Jump to the exact location of any result in its source document
-* One-command startup scripts (`start.sh` and `start.bat`), a Windows desktop installer recipe (`packaging/`), and 102 automated backend tests
+* One-command startup scripts (`start.sh` and `start.bat`), Windows installer build scripts (`packaging/`), and 102 automated backend tests
 
-Planned features deferred to CptS 423 include document summaries, cleaning recurring headers/footers out of parsed PDFs and Word files, comparing alternative embedding models, automated CI/CD installer builds, and comprehensive end-to-end QA/bug testing on the late-sprint persistence and UI additions.
+Planned features deferred to CptS 423 include removing repeated headers and footers from parsed PDFs, comparing alternative embedding models, automated CI/CD installer builds, and comprehensive end-to-end QA/bug testing on the late-sprint persistence and UI additions.
 
 ## Installation
 
@@ -65,7 +66,7 @@ SQLite is included with Python, so no separate database installation is required
 Clone the repository and run the startup script from the repository root:
 
 ```bash
-git clone [https://github.com/BitnaW/QDAT.git](https://github.com/BitnaW/QDAT.git)
+git clone https://github.com/BitnaW/QDAT.git
 cd QDAT
 ```
 
@@ -107,7 +108,7 @@ To build a standalone Windows installer (`QDAT-Setup-0.1.0.exe`) or portable zip
 
 ### Running Backend Tests
 
-With the backend virtual environment active, install the test dependencies and run `pytest`. The test suite uses a small fake embedding model and temporary SQLite databases, so all 102 tests run in under two seconds with no network access:
+With the backend virtual environment active, install the test dependencies and run `pytest`. The test suite uses a small fake embedding model and temporary SQLite databases, so all 102 tests run in a few seconds with no network access:
 
 ```bash
 cd code/backend
@@ -118,8 +119,8 @@ pytest
 ## Functionality
 
 1. **Projects.** Create a new project or switch between existing saved projects (`New Project` / `Open Project`). All documents, codes, annotations, notes, and reports are saved automatically in SQLite.
-2. **Files & Document Reader.** Import one or more `.txt`, `.md`, `.pdf`, or `.docx` files. Each file shows its sentence and character counts, and clicking it opens the full text with color-coded highlights and undo/redo support.
-3. **Search.** Type a word or phrase. QDAT returns sentences with similar meaning, ranked by similarity. The minimum similarity slider changes how strict the match is, and the maximum results slider limits how many are shown. Clicking a result opens the document at that passage.
+2. **Files & Document Reader.** Import one or more `.txt`, `.md`, `.pdf`, or `.docx` files. Each file shows its sentence and character counts, and clicking it opens a short summary of key sentences and the full text with color-coded highlights. Changes can be undone and redone.
+3. **Search.** Type a word or phrase. QDAT returns sentences with similar meaning, ranked by similarity. The minimum and maximum similarity sliders set the range of matches, the maximum results slider limits how many are shown, and individual results can be removed. Clicking a result opens the document at that passage.
 4. **Codebook & Refactoring.** Create codes with a name, description, color, and optional parent. Rename, recolor, merge, or split codes, and select any code to see every passage coded with it and jump directly to it.
 5. **Manual & Highlight Coding.** Assign codes either from semantic search results or by selecting and highlighting text directly in the document reader. Accepted passages are highlighted in the code's color.
 6. **Autocode, Suggest from codebook.** Choose codes and documents and run deductive autocoding. QDAT finds the sentences that best match each code and lists them as suggestions to accept or reject individually or in bulk.
@@ -129,9 +130,9 @@ pytest
 ## Known Problems
 
 * **Minimal QA on late-sprint features:** Automated backend unit tests pass (102/102), but end-to-end UI and installer bug testing for SQLite project switching, undo/redo edge cases, direct text-highlight coding, and the Windows installer is still minimal and will be expanded in CptS 423.
-* **Header/footer noise:** Page headers, footers, and other irrelevant boilerplate text in PDFs and Word files can still appear as parsed sentences and search results.
+* **Header/footer noise:** Repeated page headers, footers, and other boilerplate in PDFs can still appear as sentences and search results.
 * **Single embedding model:** Only `all-MiniLM-L6-v2` is currently wired in; alternative embedding models have not been benchmarked yet.
-* **Deferred features:** Automatic document summaries, removing individual results from a search, and automated CI/CD installer builds are not implemented yet.
+* **Deferred features:** Automated CI/CD installer builds are not implemented yet.
 * **CORS ports:** If Vite starts on a port other than `5173` or `3000`, the backend will block its requests unless the port is added to CORS origins.
 
 ## Additional Documentation
