@@ -54,6 +54,10 @@ function SideNav({ projectName, documentCount, codeCount, pendingCount, onNewPro
   );
 }
 
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+// Second line of a document row: how much of it is coded.
+const codingLine = (doc) => (doc.passage_count > 0 ? `${plural(doc.code_count, "code")} · ${plural(doc.passage_count, "passage")}` : "Not coded yet");
+
 function DocumentList({ documents, selected, onSelect, onAdd, onDelete }) {
   const [filter, setFilter] = useState("");
   const filterRef = useRef(null);
@@ -73,7 +77,7 @@ function DocumentList({ documents, selected, onSelect, onAdd, onDelete }) {
     <div className="panel-heading"><div><h2>Documents</h2></div><button className="icon-button add-button" aria-label="Add documents" title="Add documents (or drop them anywhere)" onClick={onAdd}>+</button></div>
     <label className="filter-input"><Icon>⌕</Icon><input ref={filterRef} value={filter} onChange={(event) => setFilter(event.target.value)} onKeyDown={(event) => event.key === "Escape" && setFilter("")} placeholder="Search documents" aria-label="Filter documents by name" /><kbd>/</kbd></label>
     <div className="list-items">{shown.map((doc) => <div className={`document-item ${selected === doc.id ? "selected" : ""}`} key={doc.id} role="button" tabIndex={0} onClick={() => onSelect(doc.id)} onKeyDown={(event) => event.key === "Enter" && event.target === event.currentTarget && onSelect(doc.id)}>
-      <span className="file-icon">{fileTypeLabel(doc.filename)}</span><span className="item-copy"><strong>{doc.filename}</strong><small>{doc.sentence_count} sentences · {doc.character_count.toLocaleString()} characters</small></span>
+      <span className="file-icon">{fileTypeLabel(doc.filename)}</span><span className="item-copy" title={`${doc.sentence_count} sentences · ${doc.character_count.toLocaleString()} characters`}><strong>{doc.filename}</strong><small>{codingLine(doc)}{doc.suggestion_count > 0 && <span className="count-pill">{doc.suggestion_count} suggested</span>}</small></span>
       <button className="item-delete" aria-label={`Delete ${doc.filename}`} title="Delete document (Ctrl+Z undoes it)" onClick={(event) => { event.stopPropagation(); onDelete(doc); }}>×</button>
     </div>)}
     {documents.length === 0 && <p className="empty-note">No documents yet. Use + or drop files here to add them.</p>}
@@ -178,8 +182,10 @@ function App() {
     const loaded = await listCodes();
     setCodes(loaded);
     setSelectedCode((current) => (loaded.some((code) => code.id === current) ? current : loaded[0]?.id ?? null));
+    // Document counts change whenever codes or passages do, so refresh them together.
+    reloadDocuments().catch(() => {});
     return loaded;
-  }, []);
+  }, [reloadDocuments]);
 
   useEffect(() => {
     reloadCodes().catch((err) => setStatus(`Cannot reach the backend: ${err.message}`));
