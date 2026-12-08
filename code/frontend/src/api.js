@@ -1,10 +1,17 @@
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 
+// Fired after every request that may have changed saved data, so the app can
+// refresh what Undo and Redo would do.
+export const DATA_CHANGED_EVENT = "qdat:data-changed";
+
 async function request(path, options) {
   const response = await fetch(`${API_URL}${path}`, options);
+  const method = options?.method ?? "GET";
+  if (method !== "GET") window.dispatchEvent(new Event(DATA_CHANGED_EVENT));
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
-    throw new Error(body.detail ?? `Request failed (${response.status})`);
+    const detail = Array.isArray(body.detail) ? body.detail.map((item) => item.msg).join("; ") : body.detail;
+    throw new Error(detail ?? `Request failed (${response.status})`);
   }
   if (response.status === 204) return null;
   return response.json();
@@ -18,18 +25,59 @@ export function getDocument(id) {
   return request(`/api/documents/${id}`);
 }
 
-export function uploadDocument(file) {
+// Uses XMLHttpRequest instead of fetch so the upload can report progress.
+// onProgress gets the fraction sent (0..1); once it reaches 1 the server is
+// still reading the file and building its search index.
+export function uploadDocument(file, onProgress) {
   const formData = new FormData();
   formData.append("file", file);
-  return request("/api/documents", { method: "POST", body: formData });
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${API_URL}/api/documents`);
+    xhr.responseType = "json";
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress?.(event.loaded / event.total);
+    };
+    xhr.upload.onload = () => onProgress?.(1);
+    xhr.onload = () => {
+      window.dispatchEvent(new Event(DATA_CHANGED_EVENT));
+      const body = xhr.response ?? {};
+      if (xhr.status >= 200 && xhr.status < 300) return resolve(body);
+      const detail = Array.isArray(body.detail) ? body.detail.map((item) => item.msg).join("; ") : body.detail;
+      reject(new Error(detail ?? `Request failed (${xhr.status})`));
+    };
+    xhr.onerror = () => reject(new Error("Cannot reach the backend"));
+    xhr.send(formData);
+  });
 }
 
-export function searchSentences(query, threshold) {
+export function deleteDocument(id) {
+  return request(`/api/documents/${id}`, { method: "DELETE" });
+}
+
+export function getDocumentSummary(id, sentences = 3) {
+  return request(`/api/documents/${id}/summary?sentences=${sentences}`);
+}
+
+// threshold and maxThreshold are the lower and upper ends of the similarity range (-1..1).
+export function searchSentences(query, threshold, maxThreshold = 1) {
   return request("/api/search", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ query, threshold }),
+    body: JSON.stringify({ query, threshold, max_threshold: maxThreshold }),
   });
+}
+
+export function getHistory() {
+  return request("/api/history");
+}
+
+export function undo() {
+  return request("/api/undo", { method: "POST" });
+}
+
+export function redo() {
+  return request("/api/redo", { method: "POST" });
 }
 
 function sendJson(path, method, body) {
@@ -115,4 +163,80 @@ export function discoverThemes(options = {}) {
 
 export function acceptTheme({ name, description, color, members }) {
   return sendJson("/api/autocode/themes/accept", "POST", { name, description, color, members });
+}
+
+export function listProjects() {
+  return request("/api/projects");
+}
+
+export function createProject(name) {
+  return sendJson("/api/projects", "POST", { name });
+}
+
+export function openProject(id) {
+  return request(`/api/projects/${id}/open`, { method: "POST" });
+}
+
+export function renameProject(id, name) {
+  return sendJson(`/api/projects/${id}`, "PATCH", { name });
+}
+
+// Deletes a code and its child codes. With moveTo, their passages move to that code instead.
+export function deleteCodeMovingPassages(id, moveTo) {
+  return request(`/api/codes/${id}?move_to=${encodeURIComponent(moveTo)}`, { method: "DELETE" });
+}
+
+export function mergeCodes(targetId, sourceIds) {
+  return sendJson(`/api/codes/${targetId}/merge`, "POST", { source_ids: sourceIds });
+}
+
+export function splitCode(id, { name, description, color, annotationIds }) {
+  return sendJson(`/api/codes/${id}/split`, "POST", { name, description, color, annotation_ids: annotationIds });
+}
+
+export function reassignAnnotations(ids, codeId) {
+  return sendJson("/api/annotations/reassign", "POST", { ids, code_id: codeId });
+}
+
+// Notes: memos about the project (targetType "project"), a document or a code.
+export function listNotes({ targetType, targetId } = {}) {
+  const params = new URLSearchParams();
+  if (targetType) params.set("target_type", targetType);
+  if (targetId) params.set("target_id", targetId);
+  const query = params.toString();
+  return request(`/api/notes${query ? `?${query}` : ""}`);
+}
+
+export function createNote({ targetType = "project", targetId = null, title = "", body = "" }) {
+  return request("/api/notes", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ target_type: targetType, target_id: targetId, title, body }),
+  });
+}
+
+export function updateNote(id, fields) {
+  return request(`/api/notes/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(fields),
+  });
+}
+
+export function deleteNote(id) {
+  return request(`/api/notes/${id}`, { method: "DELETE" });
+}
+
+// Reports: counts of accepted passages across the project.
+export function getCodeMatrix() {
+  return request("/api/reports/matrix");
+}
+
+export function getProjectReport() {
+  return request("/api/reports/summary");
+}
+
+// Address of a CSV export: "matrix", "summary" or "passages".
+export function reportCsvUrl(name) {
+  return `${API_URL}/api/reports/${name}.csv`;
 }

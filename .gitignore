@@ -19,6 +19,9 @@ dist/
 build/
 .npm/
 
+# QDAT saved data: every project's SQLite file and the project list
+code/backend/data/
+
 # Local configuration and secrets
 .env
 .env.*

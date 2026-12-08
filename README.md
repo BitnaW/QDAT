@@ -42,7 +42,7 @@ Planned features that are not built yet include saved projects, coding by select
 ### Prerequisites
 
 * Git
-* Python 3.10 or newer
+* Python 3.10 to 3.13 (3.12 is recommended). Newer versions such as 3.14 cannot install the pinned packages without a C compiler
 * Node.js 18 or newer, which includes npm
 * An internet connection for the first setup, to download the Python packages and the embedding model
 * A few gigabytes of free disk space, because the machine learning libraries and model are large

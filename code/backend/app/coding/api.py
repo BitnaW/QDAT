@@ -8,11 +8,14 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from app.coding.schemas import (
     AnnotationCreate,
     AnnotationOut,
+    AnnotationReassign,
     AnnotationUpdate,
     BulkAnnotationAction,
     BulkResult,
     CodeCreate,
+    CodeMerge,
     CodeOut,
+    CodeSplit,
     CodeUpdate,
 )
 from app.coding.store import (
@@ -113,13 +116,56 @@ def update_code(request: Request, code_id: str, body: CodeUpdate) -> CodeOut:
 
 
 @router.delete("/codes/{code_id}", status_code=204)
-def delete_code(request: Request, code_id: str) -> Response:
-    """Delete a code, its child codes and all their annotations."""
+def delete_code(request: Request, code_id: str, move_to: str | None = None) -> Response:
+    """Delete a code and its child codes.
+
+    Their annotations are deleted too, or moved to the code `move_to` names.
+    """
+    store = _coding_store(request)
+    if store.get_code(code_id) is None:
+        raise HTTPException(status_code=404, detail="Code not found")
+    if move_to is not None and store.get_code(move_to) is None:
+        raise HTTPException(status_code=404, detail="Code to move passages to not found")
     try:
-        _coding_store(request).delete_code(code_id)
-    except UnknownCodeError as err:
-        raise HTTPException(status_code=404, detail="Code not found") from err
+        store.delete_code(code_id, move_to=move_to)
+    except InvalidParentError as err:
+        raise HTTPException(status_code=400, detail=str(err)) from err
     return Response(status_code=204)
+
+
+@router.post("/codes/{code_id}/merge")
+def merge_codes(request: Request, code_id: str, body: CodeMerge) -> CodeOut:
+    """Merge other codes into this one: their passages and child codes move here."""
+    store = _coding_store(request)
+    for cid in (code_id, *body.source_ids):
+        if store.get_code(cid) is None:
+            raise HTTPException(status_code=404, detail="Code not found")
+    try:
+        code = store.merge_codes(code_id, body.source_ids)
+    except InvalidParentError as err:
+        raise HTTPException(status_code=400, detail=str(err)) from err
+    except DuplicateCodeError as err:
+        raise HTTPException(status_code=409, detail=str(err)) from err
+    return code_out(store, code)
+
+
+@router.post("/codes/{code_id}/split", status_code=201)
+def split_code(request: Request, code_id: str, body: CodeSplit) -> CodeOut:
+    """Move some of this code's passages to a new code next to it."""
+    store = _coding_store(request)
+    if store.get_code(code_id) is None:
+        raise HTTPException(status_code=404, detail="Code not found")
+    try:
+        code = store.split_code(
+            code_id, body.annotation_ids, body.name, body.description, body.color
+        )
+    except UnknownAnnotationError as err:
+        raise HTTPException(status_code=404, detail="Annotation not found") from err
+    except DuplicateCodeError as err:
+        raise HTTPException(status_code=409, detail=str(err)) from err
+    except ValueError as err:
+        raise HTTPException(status_code=400, detail=str(err)) from err
+    return code_out(store, code)
 
 
 # Annotations
@@ -182,6 +228,16 @@ def bulk_annotations(request: Request, body: BulkAnnotationAction) -> BulkResult
         else:
             updated += 1
     return BulkResult(updated=updated, missing=missing)
+
+
+@router.post("/annotations/reassign")
+def reassign_annotations(request: Request, body: AnnotationReassign) -> BulkResult:
+    """Move passages to another code. Unknown ids are reported back."""
+    store = _coding_store(request)
+    if store.get_code(body.code_id) is None:
+        raise HTTPException(status_code=404, detail="Code not found")
+    missing = store.reassign_annotations(body.ids, body.code_id)
+    return BulkResult(updated=len(body.ids) - len(missing), missing=missing)
 
 
 @router.patch("/annotations/{annotation_id}")

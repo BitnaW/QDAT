@@ -89,3 +89,21 @@ class BulkAnnotationAction(BaseModel):
 class BulkResult(BaseModel):
     updated: int
     missing: list[str]
+
+
+class CodeMerge(BaseModel):
+    source_ids: list[str] = Field(min_length=1)  # merged into the code in the URL
+
+
+class CodeSplit(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    description: str | None = None
+    color: str | None = Field(default=None, pattern=COLOR_PATTERN)
+    annotation_ids: list[str] = Field(min_length=1)  # passages that move to the new code
+
+    _check_name = field_validator("name")(_not_blank)
+
+
+class AnnotationReassign(BaseModel):
+    ids: list[str] = Field(min_length=1)
+    code_id: str

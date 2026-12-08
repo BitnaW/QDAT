@@ -10,7 +10,7 @@ export default function CodeList({ codes, selectedCode, onSelect, onAdd }) {
   const rows = flattenCodeTree(codes).filter(({ code }) => code.name.toLowerCase().includes(needle));
 
   return <section className="list-panel code-list-panel">
-    <div className="panel-heading"><div><h2>Code system</h2><p>{codes.length} {codes.length === 1 ? "code" : "codes"} · {references} {references === 1 ? "reference" : "references"}</p></div><button className="icon-button" aria-label="Add code" onClick={onAdd}>+</button></div>
+    <div className="panel-heading"><div><h2>Code system</h2><p>{codes.length} {codes.length === 1 ? "code" : "codes"} · {references} {references === 1 ? "reference" : "references"}</p></div><button className="icon-button add-button" aria-label="Add code" onClick={onAdd}>+</button></div>
     <label className="filter-input"><span className="icon" aria-hidden="true">⌕</span><input placeholder="Filter codes" value={filter} onChange={(event) => setFilter(event.target.value)} /></label>
     <div className="code-items">
       {rows.map(({ code, depth }) => {

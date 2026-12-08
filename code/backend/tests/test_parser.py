@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 from app.main import app
 from app.parser import (
     EmptyDocumentError,
+    tidy_pdf_lines,
     UnsupportedFileTypeError,
     parse_document,
     split_sentences,
@@ -20,9 +21,14 @@ SAMPLE = (
 )
 
 
-def make_pdf(text: str) -> bytes:
-    """Build a minimal one-page PDF containing `text` (no extra dependencies)."""
-    stream = f"BT /F1 12 Tf 72 720 Td ({text}) Tj ET".encode()
+def make_pdf(text: str | list[str]) -> bytes:
+    """Build a minimal one-page PDF (no extra dependencies).
+
+    A list puts each item on its own line, as a PDF wraps a paragraph.
+    """
+    lines = [text] if isinstance(text, str) else text
+    shown = " 0 -14 Td ".join(f"({line}) Tj" for line in lines)
+    stream = f"BT /F1 12 Tf 72 720 Td {shown} ET".encode()
     objects = [
         b"<< /Type /Catalog /Pages 2 0 R >>",
         b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
@@ -108,3 +114,54 @@ def test_endpoint_success_and_errors():
 
     assert client.post("/api/documents/parse", files={"file": ("t.exe", b"x")}).status_code == 415
     assert client.post("/api/documents/parse", files={"file": ("t.txt", b"")}).status_code == 422
+
+
+def test_pdf_paragraph_lines_are_joined():
+    pdf = make_pdf([
+        "Rural families told us that the wifi is slow in",
+        "winter and that the connection often drops at",
+        "night. Several people said the monthly bill is",
+        "too high for what they get.",
+    ])
+    text, sentences = parse_document("a.pdf", pdf)
+    assert "\n" not in text
+    assert text.startswith("Rural families told us that the wifi is slow in winter and")
+    assert [s.text for s in sentences][0].endswith("drops at night.")
+    for s in sentences:
+        assert text[s.start_char : s.end_char] == s.text
+
+
+def test_tidy_pdf_lines_keeps_paragraphs_lists_and_fixes_hyphens():
+    raw = (
+        "I.1. Introduction\n"
+        "        Researchers read many tran-\n"
+        "scripts by hand, which takes a long time and is easy\n"
+        "to get wrong.\n"
+        "        A second paragraph starts with an indent.\n"
+        "\n"
+        "Points we heard:\n"
+        "• The wifi is slow\n"
+        "• Rent   is high\n"
+        "\n"
+        "7\n"
+    )
+    assert tidy_pdf_lines(raw).split("\n\n") == [
+        "I.1. Introduction",
+        "Researchers read many transcripts by hand, which takes a long time and is easy to get wrong.",
+        "A second paragraph starts with an indent.",
+        "Points we heard:",
+        "• The wifi is slow",
+        "• Rent is high",
+    ]
+
+
+def test_tidy_pdf_lines_keeps_wrapped_table_cells_together():
+    raw = (
+        "Post-condition Documents are saved to the project and the user is able to\n"
+        "                generate a report summary once all documents are\n"
+        "                uploaded\n"
+    )
+    assert tidy_pdf_lines(raw) == (
+        "Post-condition Documents are saved to the project and the user is able to "
+        "generate a report summary once all documents are uploaded"
+    )

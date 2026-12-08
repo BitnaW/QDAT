@@ -1,4 +1,4 @@
-"""In-memory codebook and annotations, and their HTTP API."""
+"""Saved codebook and annotations, and their HTTP API."""
 
 from app.coding.store import (
     PALETTE,
