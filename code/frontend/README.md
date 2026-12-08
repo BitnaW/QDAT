@@ -5,12 +5,17 @@ The React frontend for QDAT. Its layout is modeled on NVivo, the tool our client
 ## Pages
 
 * **Project home** with counts of documents and codes
-* **Files** to import documents and read their text, with coded passages highlighted
-* **Search** for semantic search with similarity sliders and coding of results
-* **Codebook** to manage codes and see every passage coded with each one
+* **Documents** to import files (button or drag and drop), read a key-sentence summary and the full text, and code by highlighting text
+* **Codes** to manage, merge, and split codes and see every passage coded with each one
 * **Autocode** to suggest passages for existing codes and to discover themes
+* **Notes** for memos about the project, a document, or a code
+* **Queries** for semantic search with similarity sliders, removing results, and coding of results
+* **Visualizations** for the code-by-document matrix, with CSV export
+* **Reports** for a project summary, with CSV export and printing
 
-All pages use the real backend. The New Project button only shows a message because project storage does not exist yet.
+**New** and **Open** project dialogs switch between saved projects. Undo is Ctrl+Z and redo is Ctrl+Y or Ctrl+Shift+Z (Cmd on macOS).
+
+All of these pages use the real backend. The **Sentiment** item in the sidebar is a placeholder and does nothing yet.
 
 ## Running locally
 
