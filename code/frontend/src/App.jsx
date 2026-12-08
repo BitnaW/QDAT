@@ -19,7 +19,7 @@ function SideNav({ documentCount, codeCount, pendingCount, onNewProject, collaps
   const [codingExpanded, setCodingExpanded] = useState(false);
   return (
     <aside className={`side-nav ${collapsed ? "collapsed" : ""}`}>
-      <div className="brand"><div><span className="brand-name">QDAT</span><strong>Test Study</strong></div><button className="sidebar-minimize" onClick={onToggle} aria-label={collapsed ? "Expand navigation" : "Minimize navigation"}>{collapsed ? "»" : "«"}</button></div>
+      <div className="brand"><div><span className="brand-name">QDAT</span></div><button className="sidebar-minimize" onClick={onToggle} aria-label={collapsed ? "Expand navigation" : "Minimize navigation"}>{collapsed ? "»" : "«"}</button></div>
       <div className="nav-section-label quick-access-label">Quick access</div>
       <button className="new-project" onClick={onNewProject}><span>+</span><b>New project</b></button>
       <div className="nav-section-label category-label"><span>Import</span></div>
@@ -27,8 +27,6 @@ function SideNav({ documentCount, codeCount, pendingCount, onNewProject, collaps
         <button className="sidebar-group-title" aria-expanded={dataExpanded} onClick={() => setDataExpanded((expanded) => !expanded)}><span className="group-caret">{dataExpanded ? "⌄" : "›"}</span><Icon>▣</Icon>Data</button>
         {dataExpanded && <nav className="primary-nav">
           <NavLink to="/documents"><span>Files</span> <span className="nav-count">{documentCount}</span></NavLink>
-          <button className="sidebar-nav-item"><span>File classifications</span></button>
-          <button className="sidebar-nav-item"><span>Externals</span></button>
         </nav>}
       </div>
       <div className="nav-section-label category-label"><span>Organize</span></div>
@@ -38,12 +36,8 @@ function SideNav({ documentCount, codeCount, pendingCount, onNewProject, collaps
           <NavLink to="/codebook"><span>Codes</span> <span className="nav-count">{codeCount}</span></NavLink>
           <NavLink to="/autocode"><span>Autocode</span> {pendingCount > 0 && <span className="nav-count pending-count" title="Suggestions to review">{pendingCount}</span>}</NavLink>
           <button className="sidebar-nav-item"><span>Sentiment</span></button>
-          <button className="sidebar-nav-item"><span>Relationships</span></button>
-          <button className="sidebar-nav-item"><span>Relationship types</span></button>
         </nav>}
-        <div className="sidebar-subsection-title"><Icon>◎</Icon>Cases</div>
         <div className="sidebar-subsection-title"><Icon>▤</Icon>Notes</div>
-        <div className="sidebar-subsection-title"><Icon>◌</Icon>Sets</div>
       </div>
       <div className="nav-section-label category-label"><span>Explore</span></div>
       <div className="sidebar-group">
@@ -51,7 +45,7 @@ function SideNav({ documentCount, codeCount, pendingCount, onNewProject, collaps
         <div className="sidebar-subsection-title"><Icon>▦</Icon>Visualizations</div>
         <div className="sidebar-subsection-title"><Icon>▥</Icon>Reports</div>
       </div>
-      <div className="side-footer"><div className="avatar">BW</div><div className="account-copy"><strong>Bitna W.</strong><small>Researcher</small></div><button aria-label="Account options">•••</button></div>
+      <div className="side-footer"><div className="avatar">BW</div><div className="account-copy"><strong>Bitna W.</strong><small>Researcher</small></div></div>
     </aside>
   );
 }
@@ -61,31 +55,26 @@ function DocumentList({ documents, selected, onSelect, onAdd }) {
     <div className="panel-heading"><div><h2>Files</h2></div><button className="icon-button" aria-label="Add file" onClick={onAdd}>+</button></div>
     <label className="filter-input"><Icon>⌕</Icon><input placeholder="Search project" /><kbd>/</kbd></label>
     <div className="list-items">{documents.map((doc) => <button className={`document-item ${selected === doc.id ? "selected" : ""}`} key={doc.id} onClick={() => onSelect(doc.id)}>
-      <span className="file-icon">{fileTypeLabel(doc.filename)}</span><span className="item-copy"><strong>{doc.filename}</strong><small>{doc.sentence_count} sentences · {doc.character_count.toLocaleString()} characters</small></span><span className="item-menu">•••</span>
+      <span className="file-icon">{fileTypeLabel(doc.filename)}</span><span className="item-copy"><strong>{doc.filename}</strong><small>{doc.sentence_count} sentences · {doc.character_count.toLocaleString()} characters</small></span>
     </button>)}{documents.length === 0 && <p className="empty-note">No files yet. Use + to add one.</p>}</div>
   </section>;
 }
 
 function HomeRibbon({ onImport }) {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState("Home");
-  const tabs = ["File", "Home", "Import", "Create", "Explore", "Share", "Modules", "Document"];
   return <div className="home-ribbon">
-    <div className="ribbon-tabs"><div className="ribbon-tab-list">{tabs.map((tab) => <button key={tab} className={activeTab === tab ? "active" : ""} onClick={() => setActiveTab(tab)}>{tab}</button>)}</div><div className="ribbon-actions"><button className="ribbon-icon-button" aria-label="Undo">↶</button><button className="ribbon-icon-button" aria-label="Redo">↷</button><span className="divider" /><button className="ribbon-import" onClick={onImport}><Icon>↑</Icon> Import</button><button className="ribbon-share">Share</button></div></div>
+    <div className="ribbon-tabs"><div className="ribbon-tab-list" /><div className="ribbon-actions"><button className="ribbon-icon-button" aria-label="Undo">↶</button><button className="ribbon-icon-button" aria-label="Redo">↷</button><span className="divider" /><button className="ribbon-import" onClick={onImport}><Icon>↑</Icon> Import</button></div></div>
     <div className="ribbon-toolbar">
-      <div className="ribbon-command-group"><span className="ribbon-label">Project</span><div className="ribbon-command-stack"><button className="ribbon-action"><b>＋</b><span>New</span></button><button className="ribbon-action"><b>▣</b><span>Open project</span></button><button className="ribbon-action"><b>⇧</b><span>Import sources</span></button></div></div>
-      <div className="ribbon-command-group"><span className="ribbon-label">Analyze</span><div className="ribbon-command-stack"><button className="ribbon-action"><b>▤</b><span>New code</span></button><button className="ribbon-action" onClick={() => navigate("/search")}><b>⌕</b><span>Find in project</span></button><button className="ribbon-action" onClick={() => navigate("/autocode")}><b>✦</b><span>Autocode</span></button></div></div>
-      <div className="ribbon-group context-group"><span className="ribbon-label">Context sensitive</span><small>{activeTab} tools are ready for the current project.</small></div>
-      <label className="ribbon-find"><span>⌕</span><input placeholder="Find" /><kbd>Ctrl + F</kbd></label>
+      <div className="ribbon-command-group"><span className="ribbon-label">Project</span><div className="ribbon-command-stack"><button className="ribbon-action"><b>＋</b><span>New</span></button><button className="ribbon-action"><b>▣</b><span>Open project</span></button></div></div>
+      <div className="ribbon-command-group"><span className="ribbon-label">Analyze</span><div className="ribbon-command-stack"><button className="ribbon-action" onClick={() => navigate("/search")}><b>⌕</b><span>Find in project</span></button><button className="ribbon-action" onClick={() => navigate("/autocode")}><b>✦</b><span>Autocode</span></button></div></div>
     </div>
   </div>;
 }
 
 function Overview({ documents, codes }) {
   const references = codes.reduce((sum, code) => sum + code.reference_count, 0);
-  return <div className="overview-page"><div className="welcome-row"><div><p className="eyebrow">Project home</p><h1>Test Study</h1></div><div className="view-toggle"><button className="active">▦ List</button><button>▦ Detail</button></div></div>
-    <div className="home-layout"><section className="home-detail"><div className="detail-heading"><div><span className="detail-kicker">PROJECT</span><h2>Test Study</h2></div><button className="outline-button">Properties</button></div><div className="progress-card"><div className="progress-header"><span>Project progress</span><strong>38%</strong></div><div className="progress-track"><span /></div><div className="progress-meta"><span>{documents.length} documents imported</span><span>{references} references coded</span><span>2 clusters to review</span></div></div><div className="home-summary-grid"><div><strong>{documents.length}</strong><span>Sources</span></div><div><strong>{codes.length}</strong><span>Codes</span></div><div><strong>{references}</strong><span>References</span></div><div><strong>2</strong><span>Clusters</span></div></div><div className="detail-section"><div className="card-title"><h2>Recent items</h2><button>View all →</button></div>{documents.slice(0, 3).map((doc) => <NavLink to="/documents" className="recent-item" key={doc.id}><span className="file-icon">{fileTypeLabel(doc.filename)}</span><span><strong>{doc.filename}</strong><small>{doc.sentence_count} sentences</small></span><b>›</b></NavLink>)}</div></section>
-      <aside className="home-properties"><div className="home-panel-title"><h2>Properties</h2><button>×</button></div><span className="property-type">PROJECT</span><h3>Test Study</h3><p>Created October 18, 2026</p><div className="property-row"><span>Owner</span><strong>Bitna W.</strong></div><div className="property-row"><span>Location</span><strong>Local workspace</strong></div><div className="property-row"><span>Last saved</span><strong>Just now</strong></div><button className="edit-properties">Edit properties</button></aside></div>
+  return <div className="overview-page"><div className="welcome-row"><div><p className="eyebrow">Project home</p><h1>Overview</h1></div></div>
+    <div className="home-layout"><section className="home-detail"><div className="home-summary-grid"><div><strong>{documents.length}</strong><span>Sources</span></div><div><strong>{codes.length}</strong><span>Codes</span></div><div><strong>{references}</strong><span>References</span></div></div><div className="detail-section"><div className="card-title"><h2>Recent items</h2></div>{documents.slice(0, 3).map((doc) => <NavLink to="/documents" className="recent-item" key={doc.id}><span className="file-icon">{fileTypeLabel(doc.filename)}</span><span><strong>{doc.filename}</strong><small>{doc.sentence_count} sentences</small></span><b>›</b></NavLink>)}</div></section></div>
   </div>;
 }
 
