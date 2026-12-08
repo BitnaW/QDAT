@@ -1,4 +1,4 @@
-"""In-memory storage and search for embedded sentences."""
+"""Saved storage and search for embedded sentences."""
 
 from app.search.store import SearchResult, SentenceStore, StoredDocument
 

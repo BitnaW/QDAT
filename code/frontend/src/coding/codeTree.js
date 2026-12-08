@@ -25,3 +25,19 @@ export function flattenCodeTree(codes) {
 export function truncate(text, length = 140) {
   return text.length > length ? `${text.slice(0, length - 1).trimEnd()}…` : text;
 }
+
+// Ids of every code below codeId, at any depth.
+export function descendantIds(codes, codeId) {
+  const found = new Set();
+  const frontier = [codeId];
+  while (frontier.length) {
+    const current = frontier.pop();
+    for (const code of codes) {
+      if (code.parent_id === current && !found.has(code.id)) {
+        found.add(code.id);
+        frontier.push(code.id);
+      }
+    }
+  }
+  return found;
+}

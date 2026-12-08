@@ -23,14 +23,19 @@ Project goals
 * **Research summaries.** Show recurring themes across documents.
 * **Usability.** An interface modeled on NVivo so researchers can pick it up quickly.
 
-Current status (Sprint 2)
+Current status (Sprint 3)
 
-* Document parsing for .txt, .md, .pdf, and .docx files, with the start and end position of every text segment
-* Local storage of text segments and embeddings in PostgreSQL with pgvector
-* Semantic search over uploaded documents, demoed to the clients on November 3
-* NVivo style interface with Dashboard, Documents, Codebook, and Search pages
+* Document upload for .txt, .md, .pdf, and .docx files (Import button, the + button, or drag and drop), with the start and end position of every text segment. Documents can be filtered by name and deleted.
+* Local storage of documents, text segments, embeddings, codes, and annotations in a SQLite file, so work is kept between runs
+* Semantic search with a similarity range (minimum and maximum), removing results, opening a result in its document, and adding results to a code
+* Codebook with nested codes; merge, split, and reassign codes; and coding by hand by selecting text in a document
+* Autocoding: suggestions from the codebook and theme discovery, which are only applied once accepted
+* Extractive document summaries: the sentences that best represent each document
+* Several projects: New project and Open project create, open, and rename projects, each with its own files, codes, and undo history
+* Undo and redo for every action that changes data (toolbar buttons, Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z)
+* NVivo style interface with Overview, Documents, Codes, Autocode, and Queries pages
 
-Planned features that are not built yet include automatic code suggestions, clustering, code merging and splitting, and document summaries.
+Planned features that are not built yet include deleting projects, comparing embedding models, notes, sentiment, visualizations, and reports.
 
 ## Installation
 
@@ -39,15 +44,16 @@ Planned features that are not built yet include automatic code suggestions, clus
 Install these before starting.
 
 * Git
-* Python 3.10 or newer
+* Python 3.10 to 3.13 (3.12 is recommended). Newer versions such as 3.14 cannot install the pinned packages without a C compiler
 * Node.js 18 or newer, which includes npm
-* PostgreSQL 14 or newer with the pgvector extension available
+
+No database server is needed. QDAT uses SQLite, which is built into Python.
 
 ### Add-ons
 
 * **FastAPI and Uvicorn** run the backend API.
 * **React, React Router, Vite, and Tailwind CSS** make up the frontend.
-* **PostgreSQL with pgvector** stores text segments and embeddings so similarity search runs locally.
+* **SQLite** (built into Python) saves documents, text segments, embeddings, codes, and annotations in one local file, so nothing leaves the machine and work survives a restart.
 * **The all-MiniLM-L6-v2 embedding model** turns text into embeddings on the researcher's own machine.
 * **The document parsing libraries listed in requirements.txt** read .txt, .md, .pdf, and .docx files.
 * **pytest** runs the backend tests.
@@ -61,12 +67,16 @@ git clone -b BRANCH_NAME https://github.com/BitnaW/QDAT.git
 cd QDAT
 ```
 
-Create the database and turn on the vector extension.
+#### Quick start (one command)
 
-```bash
-createdb qdat
-psql qdat -c "CREATE EXTENSION IF NOT EXISTS vector;"
-```
+From the QDAT folder, start everything with one command. The first run creates the Python virtual environment and installs the backend and frontend packages if they are missing. Later runs skip straight to starting. If the environment uses a Python version outside 3.10 to 3.13, `start.bat` stops and prints the two commands that recreate it with Python 3.12.
+
+* **Windows:** double-click `start.bat`, or run `.\start.bat` in PowerShell or Command Prompt. It opens a "QDAT backend" window and a "QDAT frontend" window, then opens http://localhost:5173 in your browser. Close both windows to stop QDAT. Because it is a batch file, PowerShell's script execution policy does not block it.
+* **macOS or Linux:** run `./start.sh`. Both servers run in that terminal and the browser opens when the frontend is ready. Press Ctrl+C to stop both.
+
+The scripts use a `.venv` folder at the repository root, or `code/backend/.venv` if that is the one you already have. If you change `requirements.txt` or `package.json`, run the manual install commands below once (or delete `code/frontend/node_modules`) so the new packages are installed.
+
+#### Manual setup
 
 Set up and start the backend on macOS or Linux.
 
@@ -82,6 +92,8 @@ On Windows PowerShell, activate the environment with `.\.venv\Scripts\Activate.p
 
 The first time the embedding service runs, it downloads the all-MiniLM-L6-v2 model, so that first run needs an internet connection. After that, everything runs locally.
 
+The backend saves everything in `code/backend/data/qdat.db`, which it creates on first start. To keep the data somewhere else, set `QDAT_DB_PATH` to a file path before starting the backend. To start over with an empty project, stop the backend and delete that file (and any `qdat.db-wal` and `qdat.db-shm` files next to it). Back up your work by copying the file while the backend is stopped.
+
 Set up and start the frontend in a second terminal.
 
 ```bash
@@ -92,7 +104,7 @@ npm run dev
 
 Open the address Vite prints, usually http://localhost:5173. The backend runs at http://127.0.0.1:8000, and http://127.0.0.1:8000/api/health should return a status of ok. Automatic API documentation is at http://127.0.0.1:8000/docs.
 
-To run the backend tests, open a terminal in the backend folder with the virtual environment still activated and make sure PostgreSQL is running.
+To run the backend tests, open a terminal in the backend folder with the virtual environment still activated. The tests use temporary databases and never touch your saved data.
 
 ```bash
 cd code/backend
@@ -101,17 +113,24 @@ pytest
 
 ## Functionality
 
-This walkthrough follows the Sprint 2 branch.
+This walkthrough follows the Sprint 3 work.
 
-1. **Dashboard.** The landing page of the application.
-2. **Documents.** Upload a .txt, .md, .pdf, or .docx file. The backend splits it into segments, records where each segment starts and ends in the original text, and stores the segments and their embeddings locally.
-3. **Search.** Type a word or phrase. QDAT returns passages with similar meaning, ranked by a similarity score, even when they do not share the same words.
-4. **Codebook.** This page is a layout for now. Creating and managing codes is planned for Sprint 3.
+1. **Overview.** The landing page of the open project, with counts of sources, codes, and references. Use New project or Open project (in the toolbar, or the project name under QDAT) to start another project or switch between them.
+2. **Documents.** Upload .txt, .md, .pdf, or .docx files with Import, the + button, or by dropping them on the window. The backend splits each file into segments, records where each segment starts and ends in the original text, and stores the segments and their embeddings locally. Like NVivo and ATLAS.ti, the view shows the document list on the left, the open document in the middle with coded passages highlighted and coding stripes in the margin, and the codes on the right. Select text, then click a code on the right (or use + for a new code) to apply it. Each document opens with a short summary of its key sentences. Hover a document and click × to delete it.
+3. **Codes.** Create, edit, nest, merge, split, and delete codes, and see every passage coded with each one. Tick passages to move them to another code. When a code with passages is deleted, QDAT asks whether to move the passages to another code or delete them.
+4. **Autocode.** Suggest passages for existing codes, or discover themes and accept them as new codes. Suggestions can be accepted or rejected one at a time or in bulk.
+5. **Queries.** Type a word or phrase. QDAT returns passages with similar meaning, ranked by a similarity score, even when they do not share the same words. Narrow the results with the minimum and maximum similarity, remove results you do not need, open a result in its document, or add results to a code.
+6. **Notes.** Write memos about the project, a document or a code. Open Notes from the sidebar, or use the Notes button in a document's toolbar or a code's inspector to see and add notes about that item.
+7. **Visualizations.** A code-by-document matrix shows how many accepted passages each code has in each document. Click a count to read those passages and open them in their document. Export the matrix as CSV.
+8. **Reports.** A project summary with document, code and passage counts, every code with example quotes from different documents, a table of documents, and the project notes. Export a summary CSV or every coded passage as CSV, or print the page (or save it as PDF).
+9. **Undo and redo.** Every change (uploading or deleting a file, creating, editing or deleting a code, coding, accepting or rejecting suggestions, running autocode, accepting a theme, adding, editing or deleting a note) can be undone with the toolbar arrows or Ctrl+Z, and redone with Ctrl+Y. The history starts fresh each time the backend starts.
 
 ## Known Problems
 
-* Automatic coding, clustering, and code management are not implemented yet, and the Codebook page does not create codes.
-* The clients asked on November 3 for document summaries, manual coding from the search page, a button that jumps to a result's location in its document, removing results, and similarity range filters. These are planned for Sprint 3.
+* Comparing embedding models, which the clients asked for on November 3, is not built yet. Only all-MiniLM-L6-v2 is available.
+* Undo history is kept in memory, so it is cleared when the backend restarts (the data itself is saved).
+* Summaries are extractive: they quote the document's most representative sentences rather than writing new text.
+* Theme keywords can include speaker labels such as "participant".
 * The first run needs an internet connection to download the embedding model.
 
 

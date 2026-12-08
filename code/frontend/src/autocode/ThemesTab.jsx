@@ -110,7 +110,7 @@ export default function ThemesTab({ documents, reloadCodes, openPassage }) {
   const [dismissed, setDismissed] = useState(new Set());
 
   if (documents.length === 0) {
-    return <div className="autocode-empty"><p>Upload documents first.</p><Link to="/documents">Go to files →</Link></div>;
+    return <div className="autocode-empty"><p>Upload documents first.</p><Link to="/documents">Go to documents →</Link></div>;
   }
 
   const selectedDocuments = documents.filter((doc) => !skippedDocuments.has(doc.id));

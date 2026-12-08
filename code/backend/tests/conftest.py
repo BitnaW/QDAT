@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.coding import CodingStore
+from app.db import Database
 from app.embedding import EmbeddingService
 from app.main import app
 from app.search import SentenceStore
@@ -20,8 +21,9 @@ def client() -> TestClient:
     loads MiniLM, never runs.
     """
     app.state.embedding_service = EmbeddingService(KeywordEmbeddingModel())
-    app.state.store = SentenceStore()
-    app.state.coding_store = CodingStore()
+    db = Database()  # one throwaway in-memory database, shared like the real app
+    app.state.store = SentenceStore(db)
+    app.state.coding_store = CodingStore(db)
     return TestClient(app)
 
 
