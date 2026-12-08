@@ -12,18 +12,21 @@
 * Delivered the November 3 client demo and gathered stakeholder feedback prioritizing manual coding, codebook management, jump-to-passage navigation, and similarity threshold controls.
 
 ### Sprint 3 (Coding, Autocoding & Verification)
-* **Hierarchical Codebook & Annotation Store:** Implemented full CRUD APIs and UI for creating, renaming, recoloring, nesting, and deleting codes, unified under a single annotation data model (`manual`, `suggested`, `accepted`, `rejected`).
-* **Manual Coding & Reader Highlights:** Added passage coding directly from search results and color-coded verbatim passage highlighting in the document reader.
+* **Hierarchical Codebook & Annotation Store:** Implemented full CRUD APIs and UI for creating, renaming, recoloring, nesting, and deleting codes, unified under a single annotation data model for manual, suggested, and accepted passages, with rejected suggestions remembered.
+* **Manual Coding & Reader Highlights:** Added passage coding from search results and by highlighting text in the reader, with color-coded verbatim passage highlighting in the document reader.
 * **Deductive & Inductive Autocoding:** Built prototype-vector matching against existing codebook definitions and TF-IDF-labeled vector clustering for theme discovery, complete with single and bulk accept/reject workflows.
-* **Search Controls & Jump-to-Location:** Added minimum similarity and maximum result sliders plus one-click jump-to-passage navigation from search results, code references, and suggestions.
-* **Automated Verification:** Wrote 64 `pytest` tests using a lightweight fake embedding model, running the entire backend suite in ~1 second.
+* **Search Controls & Jump-to-Location:** Added minimum similarity, maximum similarity, and maximum result sliders plus one-click jump-to-passage navigation from search results, code references, and suggestions.
+* **Persistence & Projects:** Added SQLite storage with multiple projects (New and Open Project) and undo/redo.
+* **Code Refactoring & Analysis:** Added code merging and splitting, a code-by-document matrix, notes, reports with CSV export, and key-sentence document summaries.
+* **Setup & Packaging:** Added `start.sh` / `start.bat` and Windows installer build scripts.
+* **Automated Verification:** Grew the backend suite to 102 `pytest` tests using a lightweight fake embedding model, running in a few seconds.
 
 ## 6.2 Current Status & Known Limitations
-* All core end-to-end workflows (upload, parse, embed, semantic search, manual coding, deductive/inductive autocoding, and jump-to-source) are operational in the integrated React + FastAPI application.
-* Storage currently runs in memory (resets on backend restart). Direct text-selection coding in the reader, PDF/DOCX header/footer cleanup, document summaries, multi-model embedding comparisons, and PostgreSQL + `pgvector` persistence are scoped and tracked as issues for CptS 423.
+* The core workflows (projects, upload, search, manual and highlight coding, autocoding, reports, and jump-to-source) are implemented in the React + FastAPI application and saved locally in SQLite.
+* Manual end-to-end UI and installer testing of the late-sprint features has been minimal. Repeated PDF headers and footers are not removed, only one embedding model is available, and installer builds are not automated.
 
 ## 6.3 Roadmap for CptS 423 (Next Semester)
-1. **PostgreSQL + `pgvector` Persistence:** Implement durable relational and vector storage using the schemas specified in `04_Design_Specification.md`, enabling multi-project support (`New Project`).
-2. **Direct Reader Text Selection & Code Merging/Splitting:** Allow researchers to highlight arbitrary spans in the document reader to code directly and merge or split existing codes.
-3. **Document Preprocessing & Summaries:** Filter recurring headers/footers during parsing and add extractive/local document summaries.
-4. **Model Evaluation & Packaging:** Benchmark additional local embedding models against `all-MiniLM-L6-v2` on DGSS sample transcripts and package the application for streamlined local deployment.
+1. **Testing & Bug Fixing:** Test project switching, undo/redo, highlight coding, and the Windows installer end to end.
+2. **Document Preprocessing:** Remove repeated headers and footers during parsing.
+3. **Model Evaluation:** Benchmark other local embedding models against `all-MiniLM-L6-v2` on DGSS sample transcripts.
+4. **Release & Scaling:** Automate installer builds and decide whether PostgreSQL + `pgvector` is needed beyond SQLite.
