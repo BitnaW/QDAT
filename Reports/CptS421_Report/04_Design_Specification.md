@@ -2,7 +2,7 @@
 
 ## Data model
 
-QDAT keeps four kinds of records. Today they live in memory in two stores, the sentence store and the coding store. The field names below are the ones in the code and are the ones planned for the PostgreSQL tables.
+QDAT saves its data in SQLite, one database file per project (`app/db.py`). The sentence store and coding store also keep a copy in memory so reads and search are fast.
 
 ## Current records
 
@@ -14,53 +14,65 @@ QDAT keeps four kinds of records. Today they live in memory in two stores, the s
 
 **Annotation** is a coded passage. It has an id, a document id, a code id, a start and end position, the selected text, a confidence score from 0 to 1, a flag for whether an AI suggested it, a flag for whether a person verified it, optional notes, and a creation time. A manual annotation is verified immediately and has a confidence of 1. An AI suggestion starts unverified until it is accepted.
 
-## Planned PostgreSQL schema
+## SQLite schema
 
 ```mermaid
 erDiagram
-  DOCUMENTS ||--o{ SENTENCES : "is split into"
-  DOCUMENTS ||--o{ ANNOTATIONS : "has coded passages"
-  CODES ||--o{ ANNOTATIONS : "is applied by"
-  CODES ||--o{ CODES : "is parent of"
-  DOCUMENTS {
-    uuid id
+  documents ||--o{ sentences : "is split into"
+  documents ||--o{ annotations : "has coded passages"
+  codes ||--o{ annotations : "is applied by"
+  codes ||--o{ codes : "is parent of"
+  documents {
+    int position PK
+    text id UK
     text filename
-    text content
+    text text
   }
-  SENTENCES {
-    uuid id
-    uuid document_id
-    int sentence_index
-    text content
+  sentences {
+    text document_id PK
+    int idx PK
+    text text
     int start_char
     int end_char
-    vector embedding
+    blob embedding
   }
-  CODES {
-    uuid id
+  codes {
+    int position PK
+    text id UK
     text name
     text description
     text color
-    uuid parent_id
-    bool is_ai_generated
-    timestamp created_at
+    text parent_id
+    int is_ai_generated
+    text created_at
   }
-  ANNOTATIONS {
-    uuid id
-    uuid document_id
-    uuid code_id
+  annotations {
+    int position PK
+    text id UK
+    text document_id
+    text code_id
     int start_char
     int end_char
     text selected_text
-    float confidence_score
-    bool is_ai_suggested
-    bool is_verified
+    real confidence_score
+    int is_ai_suggested
+    int is_verified
     text notes
-    timestamp created_at
+    text created_at
+  }
+  notes {
+    int position PK
+    text id UK
+    text target_type
+    text target_id
+    text title
+    text body
+    text created_at
+    text updated_at
   }
 ```
 
-This schema is planned and not built yet.
+Three supporting tables are `rejected_spans` (suggestions a person rejected), `annotation_document_order` (grouping order for annotations), and `meta` (counters). The list of projects is kept outside the database in `projects.json`.
 
 ## Relationships and rules
 
@@ -70,10 +82,10 @@ This schema is planned and not built yet.
 * Rejecting an AI suggestion remembers the passage and code so the same suggestion is not made again. Deleting an annotation does not.
 * Re-running autocoding replaces unreviewed suggestions only. Accepted and manual annotations are kept.
 
-## Indexing plan
+## Indexing
 
-For the PostgreSQL version, an index on the sentence embedding column for cosine distance, indexes on the document id columns, and a unique index on code name within a parent. Today search is a plain comparison against every stored vector.
+Annotations are indexed by code and by document, and notes by their target. Vectors are stored as binary values, and search compares the query with every vector in memory.
 
 ## Interface design
 
-The interface is modeled on NVivo with a ribbon, a side navigation, a working area, and a status bar. Pages are Files, Search, Codebook, and Autocode. The client's feedback was that they care about function more than form, so features they would not use were left out.
+The interface is modeled on NVivo with a ribbon, a side navigation, a working area, and a status bar. Pages are Documents, Codes, Autocode, Queries, Notes, Visualizations, and Reports. The client's feedback was that they care about function more than form, so features they would not use were left out.
