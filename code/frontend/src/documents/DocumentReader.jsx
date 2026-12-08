@@ -116,6 +116,7 @@ export default function DocumentReader({ doc, codes = [], focusPassage, reloadCo
   const [flashing, setFlashing] = useState(false);
   const [stripes, setStripes] = useState([]);
   const textRef = useRef(null);
+  const pageRef = useRef(null);
   const popoverRef = useRef(null);
   const panelRef = useRef(null);
   const docId = doc?.id;
@@ -170,6 +171,9 @@ export default function DocumentReader({ doc, codes = [], focusPassage, reloadCo
       : visible;
     return buildSegments(textLength, items);
   }, [textLength, visible, focus]);
+
+  // A newly opened document starts at the top of the reader pane (declared before the focus effect so a jump still wins).
+  useEffect(() => { if (pageRef.current) pageRef.current.scrollTop = 0; }, [doc?.id]);
 
   // Scroll to and flash the focused passage once its text is on screen.
   useEffect(() => {
@@ -337,7 +341,7 @@ export default function DocumentReader({ doc, codes = [], focusPassage, reloadCo
         <Link className="btn-quiet toolbar-link" to={`/notes?about=document:${doc.id}`} title="Memos about this document">Notes</Link>
       </div>
     </div>
-    <div className="document-page"><div className="document-heading"><span className="document-type">{fileTypeLabel(doc.filename)}</span><div><h1>{doc.filename}</h1><p>{doc.character_count.toLocaleString()} characters</p></div></div>
+    <div className="document-page" ref={pageRef}><div className="document-heading"><span className="document-type">{fileTypeLabel(doc.filename)}</span><div><h1>{doc.filename}</h1><p>{doc.character_count.toLocaleString()} characters</p></div></div>
       {summary && summary.length > 0 && <div className="document-summary">
         <button className="summary-toggle" aria-expanded={showSummary} onClick={() => setShowSummary((value) => !value)}>{showSummary ? "⌄" : "›"} Summary <small>key sentences picked by meaning</small></button>
         {showSummary && <ul>{summary.map((sentence) => <li key={sentence.index}>{sentence.text}</li>)}</ul>}
