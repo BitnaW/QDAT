@@ -44,6 +44,15 @@ def _db(request: Request):
     return request.app.state.store.db
 
 
+def note_counts_by_document(request: Request) -> dict[str, int]:
+    """Number of notes about each document, in one query."""
+    rows = _db(request).query(
+        "SELECT target_id, COUNT(*) AS n FROM notes "
+        "WHERE target_type = 'document' GROUP BY target_id"
+    )
+    return {r["target_id"]: r["n"] for r in rows}
+
+
 def _target_name(request: Request, target_type: str, target_id: str | None) -> str | None:
     """Name of what the note is about, or None if that no longer exists."""
     if target_type == "project":

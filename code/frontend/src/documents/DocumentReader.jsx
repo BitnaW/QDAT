@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Link } from "react-router-dom";
 import { createAnnotation, deleteAnnotation, getDocumentSummary, listAnnotations, rejectAnnotation, updateAnnotation } from "../api";
 import { flattenCodeTree } from "../coding/codeTree";
+import { coverageOf } from "./coverage";
 import { fileTypeLabel } from "./fileType";
 import { buildSegments } from "./segments";
 
@@ -63,6 +64,19 @@ function layoutStripes(container, annotations) {
   return placed;
 }
 
+// One row per code with accepted passages, for the summary bars.
+function rankedCodes(annotations, codes) {
+  const rows = new Map();
+  for (const a of annotations) {
+    if (a.status !== "accepted") continue;
+    const row = rows.get(a.code_id) ?? { id: a.code_id, name: a.code_name, color: a.code_color, count: 0 };
+    row.count += 1;
+    rows.set(a.code_id, row);
+  }
+  const order = (id) => codes.findIndex((code) => code.id === id);
+  return [...rows.values()].sort((x, y) => y.count - x.count || order(x.id) - order(y.id));
+}
+
 // Right pane of /documents: the codebook. With text selected, clicking a code applies it.
 function DocumentCodesPanel({ codes, annotations, selection, busy, onApply, onNewCode, onJump, panelRef }) {
   const [filter, setFilter] = useState("");
@@ -107,6 +121,7 @@ export default function DocumentReader({ doc, codes = [], focusPassage, reloadCo
   const [annotations, setAnnotations] = useState([]);
   const [summary, setSummary] = useState(null); // null while loading, then a list of sentences
   const [showSummary, setShowSummary] = useState(true);
+  const [showAllCodes, setShowAllCodes] = useState(false);
   const [selection, setSelection] = useState(null); // { start, end, top, left } of text picked to code
   const [selectionCode, setSelectionCode] = useState("");
   const [showSuggestions, setShowSuggestions] = useState(true);
@@ -238,6 +253,8 @@ export default function DocumentReader({ doc, codes = [], focusPassage, reloadCo
 
   const codedCount = annotations.filter((a) => a.status === "accepted").length;
   const suggestionCount = annotations.length - codedCount;
+  // Codes with accepted passages, most used first, ties in codebook order.
+  const summaryCodes = rankedCodes(annotations, codes);
 
   const openPopover = (event, segment) => {
     if (window.getSelection() && !window.getSelection().isCollapsed) return; // text is being selected to code
@@ -342,10 +359,25 @@ export default function DocumentReader({ doc, codes = [], focusPassage, reloadCo
       </div>
     </div>
     <div className="document-page" ref={pageRef}><div className="document-heading"><span className="document-type">{fileTypeLabel(doc.filename)}</span><div><h1>{doc.filename}</h1><p>{doc.character_count.toLocaleString()} characters</p></div></div>
-      {summary && summary.length > 0 && <div className="document-summary">
-        <button className="summary-toggle" aria-expanded={showSummary} onClick={() => setShowSummary((value) => !value)}>{showSummary ? "⌄" : "›"} Summary <small>key sentences picked by meaning</small></button>
-        {showSummary && <ul>{summary.map((sentence) => <li key={sentence.index}>{sentence.text}</li>)}</ul>}
-      </div>}
+      <div className="document-summary">
+        <button className="summary-toggle" aria-expanded={showSummary} onClick={() => setShowSummary((value) => !value)}>{showSummary ? "⌄" : "›"} Document summary</button>
+        {showSummary && <>
+          <div className="summary-stats">
+            <div><strong>{summaryCodes.length}</strong><span>Codes</span></div>
+            <div><strong>{codedCount}</strong><span>Passages</span></div>
+            <div><strong>{Math.round(coverageOf(annotations, doc.character_count) * 100)}%</strong><span>Coverage</span></div>
+            <div><strong>{suggestionCount}</strong><span>Suggestions</span></div>
+          </div>
+          {summaryCodes.length === 0 ? <p className="reader-hint">No coding in this document yet. Select text to code it.</p> : <div className="summary-codes">
+            {(showAllCodes ? summaryCodes : summaryCodes.slice(0, 8)).map((row) => <button key={row.id} onClick={() => jumpToCode(row.id)} title="Jump to the first passage">
+              <span className="code-swatch" style={{ "--code-color": row.color }} /><span className="summary-code-name">{row.name}</span><b>{row.count}</b>
+              <span className="summary-code-bar"><i style={{ width: `${(row.count / summaryCodes[0].count) * 100}%`, background: row.color }} /></span>
+            </button>)}
+            {summaryCodes.length > 8 && <button className="summary-more" onClick={() => setShowAllCodes((value) => !value)}>{showAllCodes ? "Show fewer" : `+ ${summaryCodes.length - 8} more`}</button>}
+          </div>}
+          {summary && summary.length > 0 && <><small className="summary-label">Key sentences</small><ul>{summary.map((sentence) => <li key={sentence.index}>{sentence.text}</li>)}</ul></>}
+        </>}
+      </div>
       {error && <p className="search-error">{error}</p>}
       <div className="document-body">
       <div className="document-text" ref={textRef} onMouseUp={pickSelection}>
