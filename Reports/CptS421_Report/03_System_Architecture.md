@@ -2,7 +2,7 @@
 
 ## Overview
 
-QDAT is a local application with three parts. A React frontend sends requests to a FastAPI backend, and the backend uses a document parser, a local embedding model, and two in memory stores. Nothing leaves the researcher's computer, which is the main privacy requirement from our clients at DGSS.
+QDAT is a local application with three parts. A React frontend sends requests to a FastAPI backend, and the backend uses a document parser, a local embedding model, and a local SQLite database. Nothing leaves the researcher's computer, which is the main privacy requirement from our clients at DGSS.
 
 ## Diagram
 
@@ -14,8 +14,14 @@ flowchart LR
   API --> AUTO["Autocoding endpoints"]
   DOC --> PARSER["Parser (sentences and positions)"]
   DOC --> EMB["Embedding service (all-MiniLM-L6-v2)"]
-  DOC --> SS[("Sentence store (in memory)")]
-  COD --> CS[("Coding store (in memory)")]
+  DOC --> SS["Sentence store"]
+  COD --> CS["Coding store"]
+  API --> EXT["Project, undo, note, and report endpoints"]
+  SS --> DB[("SQLite file per project")]
+  CS --> DB
+  EXT --> DB
+  EXT --> SS
+  EXT --> CS
   AUTO --> SS
   AUTO --> CS
   AUTO --> EMB
@@ -25,13 +31,18 @@ flowchart LR
 
 | Component | Responsibility | Technology |
 |---|---|---|
-| Frontend | Files, Search, Codebook, and Autocode pages | React, React Router, Vite, Tailwind CSS |
-| Document endpoints | Upload, list, read, and search documents | FastAPI |
+| Frontend | Documents, Codes, Autocode, Queries, Notes, Visualizations, and Reports pages, plus project dialogs | React, React Router, Vite, Tailwind CSS |
+| Document endpoints | Upload, list, read, delete, summarize, and search documents | FastAPI |
 | Parser | Reads .txt, .md, .pdf, .docx and splits text into sentences with start and end positions | pysbd, pypdf, python-docx |
 | Embedding service | Turns sentences and queries into vectors through a swappable model interface | sentence-transformers, all-MiniLM-L6-v2 |
 | Sentence store | Holds documents, sentences, and one vector per sentence, and finds the closest sentences to a query | Python, NumPy |
 | Coding store and API | Holds the codebook and annotations (coded passages) | Python, FastAPI |
 | Autocoding | Deductive suggestions for existing codes and inductive theme discovery | NumPy, scikit-learn |
+| Database (`app/db.py`) | Saves documents, vectors, codes, annotations, and notes | SQLite |
+| Projects (`app/projects.py`) | One database file per project and a JSON list of projects | Python |
+| History (`app/history.py`) | Undo and redo of saved changes | SQLite triggers |
+| Notes and reports (`app/notes.py`, `app/reports.py`) | Memos, code-by-document matrix, report, CSV exports | FastAPI |
+| Packaging (`packaging/`) | Build scripts for a Windows app and installer | PyInstaller, Inno Setup |
 
 ## Data flow
 
@@ -40,17 +51,17 @@ Uploading a document
 1. The frontend sends the file to the backend.
 2. The parser extracts the text and splits it into sentences, each with a start and end character position.
 3. The embedding service creates one vector per sentence.
-4. The sentence store keeps the text, sentences, and vectors.
+4. The sentence store saves the text, sentences, and vectors to SQLite and keeps a copy in memory for fast search.
 
 Searching
 
-1. The frontend sends the query and a minimum similarity.
+1. The frontend sends the query and a similarity range.
 2. The embedding service creates a vector for the query.
 3. The sentence store compares it with every stored vector by cosine similarity and returns the best matches with their positions.
 
 Manual coding
 
-1. The researcher picks a code for a passage found by search.
+1. The researcher picks a code for a passage found by search or highlighted in the document reader.
 2. The backend checks the document and offsets, then saves an accepted annotation that stores the exact text from the document.
 
 Deductive autocoding
@@ -79,8 +90,8 @@ Theme discovery
 * **Researcher control.** AI output is always stored as a suggestion until a person accepts it.
 * **Repeatability.** Theme discovery uses no random steps, so the same data gives the same themes.
 * **Performance.** Search compares a query with every stored vector, which is fine for current document sizes. Theme discovery refuses to run on more than 5,000 sentences at once.
-* **Limitation.** Data lives in memory and is lost when the backend stops.
+* **Limitation.** The database files are not encrypted, and undo history is cleared when the backend restarts.
 
 ## Planned changes
 
-A PostgreSQL database with the pgvector extension will replace the in memory stores, so projects are saved and similarity search can use a database index. The field names in the code already follow the planned tables. See the data model document.
+SQLite was chosen over the originally planned PostgreSQL with pgvector because of time constraints. The team may keep it, or add PostgreSQL later if larger or multi-user projects need it.
