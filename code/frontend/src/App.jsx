@@ -7,7 +7,9 @@ import CodeInspector from "./coding/CodeInspector";
 import CodeList from "./coding/CodeList";
 import CodeRefactorDialog from "./coding/CodeRefactorDialog";
 import CodeReferences from "./coding/CodeReferences";
+import DocumentMenu from "./documents/DocumentMenu";
 import DocumentReader from "./documents/DocumentReader";
+import RemoveDocumentDialog from "./documents/RemoveDocumentDialog";
 import { fileTypeLabel } from "./documents/fileType";
 import MatrixPage from "./explore/MatrixPage";
 import NotesPage from "./explore/NotesPage";
@@ -56,6 +58,7 @@ function SideNav({ projectName, documentCount, codeCount, pendingCount, onNewPro
 
 function DocumentList({ documents, selected, onSelect, onAdd, onDelete }) {
   const [filter, setFilter] = useState("");
+  const [removing, setRemoving] = useState(null);
   const filterRef = useRef(null);
   // "/" jumps to the filter box, as the hint in the box says.
   useEffect(() => {
@@ -74,10 +77,11 @@ function DocumentList({ documents, selected, onSelect, onAdd, onDelete }) {
     <label className="filter-input"><Icon>⌕</Icon><input ref={filterRef} value={filter} onChange={(event) => setFilter(event.target.value)} onKeyDown={(event) => event.key === "Escape" && setFilter("")} placeholder="Search documents" aria-label="Filter documents by name" /><kbd>/</kbd></label>
     <div className="list-items">{shown.map((doc) => <div className={`document-item ${selected === doc.id ? "selected" : ""}`} key={doc.id} role="button" tabIndex={0} onClick={() => onSelect(doc.id)} onKeyDown={(event) => event.key === "Enter" && event.target === event.currentTarget && onSelect(doc.id)}>
       <span className="file-icon">{fileTypeLabel(doc.filename)}</span><span className="item-copy"><strong>{doc.filename}</strong><small>{doc.sentence_count} sentences · {doc.character_count.toLocaleString()} characters</small></span>
-      <button className="item-delete" aria-label={`Delete ${doc.filename}`} title="Delete document (Ctrl+Z undoes it)" onClick={(event) => { event.stopPropagation(); onDelete(doc); }}>×</button>
+      <DocumentMenu doc={doc} onOpen={() => onSelect(doc.id)} onRemove={() => setRemoving(doc)} />
     </div>)}
     {documents.length === 0 && <p className="empty-note">No documents yet. Use + or drop files here to add them.</p>}
     {documents.length > 0 && shown.length === 0 && <p className="empty-note">No document names match “{filter}”.</p>}</div>
+    {removing && <RemoveDocumentDialog doc={removing} onCancel={() => setRemoving(null)} onConfirm={async (doc) => { await onDelete(doc); setRemoving(null); }} />}
   </section>;
 }
 
@@ -234,11 +238,14 @@ function App() {
   const removeDocument = async (doc) => {
     try {
       await deleteDocument(doc.id);
-      setStatus(`Deleted ${doc.filename}. Press Ctrl+Z to undo.`);
+      setStatus(`Removed ${doc.filename}. Press Ctrl+Z to undo.`);
+      // A focused passage may point into the removed document.
+      setFocusPassage((current) => (current?.documentId === doc.id ? null : current));
       await reloadDocuments();
       await reloadCodes();
     } catch (err) {
-      setStatus(`Could not delete ${doc.filename}: ${err.message}`);
+      setStatus(`Could not remove ${doc.filename}: ${err.message}`);
+      throw err; // the dialog shows it too
     }
   };
 

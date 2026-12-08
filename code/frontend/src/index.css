@@ -358,9 +358,15 @@ a.sidebar-subsection-title { text-decoration: none; }
 .drop-overlay strong { color: var(--crimson); font-size: 14px; }
 .drop-overlay span { color: #777; font-size: 11px; }
 .document-item { cursor: pointer; }
-.item-delete { visibility: hidden; flex: 0 0 auto; border: 0; background: transparent; color: #777; font-size: 15px; line-height: 1; padding: 2px 4px; }
-.document-item:hover .item-delete, .document-item:focus-within .item-delete, .document-item.selected .item-delete { visibility: visible; }
-.item-delete:hover { color: var(--crimson); }
+.item-menu { position: relative; flex: 0 0 auto; }
+.item-menu-button { visibility: hidden; border: 0; background: transparent; color: #777; font-size: 15px; line-height: 1; padding: 2px 6px; }
+.document-item:hover .item-menu-button, .document-item:focus-within .item-menu-button, .document-item.selected .item-menu-button, .item-menu-button[aria-expanded="true"] { visibility: visible; }
+.item-menu-button:hover { color: var(--crimson); }
+.item-menu-list { position: absolute; right: 0; top: 100%; z-index: 20; min-width: 150px; border: 1px solid #c9cacb; border-radius: var(--radius-sm); background: #fff; padding: 4px 0; box-shadow: 0 4px 14px rgba(0, 0, 0, .15); }
+.item-menu-list button { display: block; width: 100%; border: 0; background: transparent; padding: 6px 12px; color: #333; font-size: 11px; text-align: left; }
+.item-menu-list button:hover, .item-menu-list button:focus { background: #f8e9ec; outline: 0; }
+.item-menu-list .danger-item { color: var(--crimson); }
+.item-menu-list hr { margin: 4px 0; border: 0; border-top: 1px solid #e0e0e0; }
 
 /* Document summary and coding selected text */
 .document-summary { margin: 0 0 14px; border: 1px solid #e0e0e0; border-left: 3px solid var(--crimson); border-radius: var(--radius-sm); background: #fbfbfb; padding: 8px 12px; }
