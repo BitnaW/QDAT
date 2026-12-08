@@ -99,6 +99,8 @@ On Windows PowerShell, use `npm.cmd install` and `npm.cmd run dev` if scripts ar
 
 Open the address Vite prints, usually http://localhost:5173. The backend runs at http://127.0.0.1:8000. Opening http://127.0.0.1:8000/api/health should show a status of ok, and http://127.0.0.1:8000/docs shows the interactive API documentation.
 
+Opening http://127.0.0.1:8000 by itself shows "Not Found", which is normal because the backend has no home page. Use the addresses above.
+
 To check that everything works, import a short .txt file on the Files page, then search for a phrase from it on the Search page.
 
 To run the backend tests, install the test packages with the virtual environment active. The tests use a small fake embedding model, so they run in a few seconds and need no database and no model download.
