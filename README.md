@@ -10,7 +10,7 @@ QDAT is a local, privacy focused tool that helps researchers organize, search, a
 
 QDAT is being built for the Washington State University Division of Governmental Studies and Services (DGSS).
 
-Researchers often have to read through large piles of survey responses, interview transcripts, and discussion notes to find recurring ideas and themes. Doing that by hand takes a long time, and general purpose AI tools can put sensitive data at risk or make it hard to see where an answer came from. QDAT runs entirely on the researcher's own computer. It breaks documents into passages, turns each passage into an embedding that represents its meaning, and lets the researcher search for related passages even when the exact words differ. Every result links back to its original document and text location.
+Researchers often have to read through large piles of survey responses, interview transcripts, and discussion notes to find recurring ideas and themes. Doing that by hand takes a long time, and general purpose AI tools can put sensitive data at risk or make it hard to see where an answer came from. QDAT runs entirely on the researcher's own computer. It breaks documents into sentences, turns each sentence into an embedding that represents its meaning, and lets the researcher search for related passages even when the exact words differ. Researchers can code passages by hand, ask QDAT to suggest passages for their codes, or let it discover themes. Every result links back to its original document and text location.
 
 Project goals
 
@@ -23,49 +23,48 @@ Project goals
 * **Research summaries.** Show recurring themes across documents.
 * **Usability.** An interface modeled on NVivo so researchers can pick it up quickly.
 
-Current status (Sprint 2)
+Current status (end of Sprint 3)
 
-* Document parsing for .txt, .md, .pdf, and .docx files, with the start and end position of every text segment
-* Local storage of text segments and embeddings in PostgreSQL with pgvector
-* Semantic search over uploaded documents, demoed to the clients on November 3
-* NVivo style interface with Dashboard, Documents, Codebook, and Search pages
+* Document upload and parsing for .txt, .md, .pdf, and .docx files, with the start and end position of every sentence
+* Local embeddings with the all-MiniLM-L6-v2 model and semantic search with similarity controls
+* A codebook with nested, colored codes
+* Manual coding of passages found by search, with accepted passages highlighted in the document reader
+* Autocoding suggestions for existing codes, and theme discovery that groups similar sentences
+* Jump to the exact location of any result in its source document
+* 64 automated backend tests
 
-Planned features that are not built yet include automatic code suggestions, clustering, code merging and splitting, and document summaries.
+Data is currently kept in memory, so documents, codes, and annotations are lost when the backend restarts. A PostgreSQL and pgvector storage layer is planned for next semester.
+
+Planned features that are not built yet include saved projects, coding by selecting text in the reader, merging and splitting codes, and document summaries.
 
 ## Installation
 
 ### Prerequisites
 
-Install these before starting.
-
 * Git
 * Python 3.10 or newer
 * Node.js 18 or newer, which includes npm
-* PostgreSQL 14 or newer with the pgvector extension available
+* An internet connection for the first setup, to download the Python packages and the embedding model
+* A few gigabytes of free disk space, because the machine learning libraries and model are large
+
+No database is needed yet.
 
 ### Add-ons
 
 * **FastAPI and Uvicorn** run the backend API.
+* **sentence-transformers** runs the all-MiniLM-L6-v2 embedding model on the researcher's own machine.
+* **pysbd** splits text into sentences, **pypdf** reads PDF files, and **python-docx** reads Word files.
+* **NumPy and scikit-learn** compare embeddings and cluster sentences into themes.
 * **React, React Router, Vite, and Tailwind CSS** make up the frontend.
-* **PostgreSQL with pgvector** stores text segments and embeddings so similarity search runs locally.
-* **The all-MiniLM-L6-v2 embedding model** turns text into embeddings on the researcher's own machine.
-* **The document parsing libraries listed in requirements.txt** read .txt, .md, .pdf, and .docx files.
-* **pytest** runs the backend tests.
+* **pytest and httpx** run the backend tests.
 
 ### Installation Steps
 
-Clone the Sprint 2 branch of the repository.
+Clone the repository.
 
 ```bash
-git clone -b BRANCH_NAME https://github.com/BitnaW/QDAT.git
+git clone https://github.com/BitnaW/QDAT.git
 cd QDAT
-```
-
-Create the database and turn on the vector extension.
-
-```bash
-createdb qdat
-psql qdat -c "CREATE EXTENSION IF NOT EXISTS vector;"
 ```
 
 Set up and start the backend on macOS or Linux.
@@ -78,11 +77,17 @@ pip install -r requirements.txt
 python -m uvicorn app.main:app --reload
 ```
 
-On Windows PowerShell, activate the environment with `.\.venv\Scripts\Activate.ps1` instead of the `source` line.
+On Windows PowerShell, use these lines to create and activate the environment, then run the same pip and uvicorn commands.
 
-The first time the embedding service runs, it downloads the all-MiniLM-L6-v2 model, so that first run needs an internet connection. After that, everything runs locally.
+```powershell
+cd code\backend
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+```
 
-Set up and start the frontend in a second terminal.
+The pip install can take several minutes. The backend loads the embedding model when it starts, and the first start also downloads the model, so wait until the terminal says that application startup is complete. Later starts are faster and work offline.
+
+Set up and start the frontend in a second terminal, starting from the repository root.
 
 ```bash
 cd code/frontend
@@ -90,12 +95,17 @@ npm install
 npm run dev
 ```
 
-Open the address Vite prints, usually http://localhost:5173. The backend runs at http://127.0.0.1:8000, and http://127.0.0.1:8000/api/health should return a status of ok. Automatic API documentation is at http://127.0.0.1:8000/docs.
+On Windows PowerShell, use `npm.cmd install` and `npm.cmd run dev` if scripts are blocked.
 
-To run the backend tests, open a terminal in the backend folder with the virtual environment still activated and make sure PostgreSQL is running.
+Open the address Vite prints, usually http://localhost:5173. The backend runs at http://127.0.0.1:8000. Opening http://127.0.0.1:8000/api/health should show a status of ok, and http://127.0.0.1:8000/docs shows the interactive API documentation.
+
+To check that everything works, import a short .txt file on the Files page, then search for a phrase from it on the Search page.
+
+To run the backend tests, install the test packages with the virtual environment active. The tests use a small fake embedding model, so they run in a few seconds and need no database and no model download.
 
 ```bash
 cd code/backend
+pip install -r requirements-dev.txt
 pytest
 ```
 
@@ -118,21 +128,19 @@ pytest
 * The New Project button only shows a message because project storage does not exist yet.
 * If Vite starts on a port other than 5173 or 3000, the backend will block its requests because of its CORS settings.
 
-
 ## Additional Documentation
 
 * Sprint reports
   * [Sprint 1 report](Sprints/Sprint_1/Sprint_Report/Sprint1_Report.md)
   * [Sprint 2 report](Sprints/Sprint_2/Sprint_Report/Sprint2_Report.md)
+  * [Sprint 3 report](Sprints/Sprint_3/Sprint_Report/Sprint3_Report.md)
 * Meeting minutes
   * [Sprint 1 minutes](Sprints/Sprint_1/MoM/)
   * [Sprint 2 minutes](Sprints/Sprint_2/MoM/)
-* Sprint 2 demo video and slides
-  * [Video link](Sprints/Sprint_2/Video/Sprint2_Demo.md)
-  * [Slides](Sprints/Sprint_2/PPT/)
 * [Backend notes](code/backend/README.md) and [API documentation](code/backend/API_Documentation.md)
-* [Frontend notes](code/frontend/README.md) and [UI design](code/frontend/UI_Design.md)
-* [System architecture](Reports/CptS421_Report/03_System_Architecture.md) and [database design](Reports/CptS421_Report/04_Design_Specification.md)
+* [Frontend notes](code/frontend/README.md)
+* [System architecture](Reports/CptS421_Report/03_System_Architecture.md) and [data model](Reports/CptS421_Report/04_Design_Specification.md)
+* [Progress report](Reports/CptS421_Report/06_Progress_Report.md)
 * [Test strategy](testing/test_strategy.md)
 
 ## License
