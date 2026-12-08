@@ -1,16 +1,21 @@
 # QDAT Backend
 
-The Python backend for QDAT. It is a FastAPI server that parses documents into sentences, embeds them locally, searches by meaning, and stores codes and coded passages. Everything runs on the local machine and all data is kept in memory, so it is lost when the server stops.
+The Python backend for QDAT. It is a FastAPI server that parses documents into sentences, embeds them locally, searches by meaning, and stores codes and coded passages. Everything runs on the local machine, and data is saved in local SQLite files so it persists between runs.
 
 ## Layout
 
 * `app/main.py` holds the document and search endpoints and starts the app
 * `app/parser.py` reads .txt, .md, .pdf, and .docx files and splits them into sentences with character positions
 * `app/embedding/` is the embedding model interface, the MiniLM model, and a registry for swapping models
+* `app/db.py` is the SQLite database and its tables
+* `app/projects.py` manages multiple projects, each in its own database file
+* `app/history.py` is undo and redo
+* `app/notes.py` is research notes
+* `app/reports.py` is the code-by-document matrix, project report, and CSV exports
 * `app/search/store.py` stores documents, sentences, and vectors, and finds the closest sentences to a query
 * `app/coding/` is the codebook and annotation store and its API
 * `app/autocoding/` is deductive autocoding, theme discovery, and their API
-* `tests/` holds 64 pytest tests
+* `tests/` holds 102 pytest tests
 
 ## Running it locally
 
@@ -51,6 +56,10 @@ The server loads the all-MiniLM-L6-v2 model at startup, so the first start downl
 
 To use a different registered model, set the `QDAT_EMBEDDING_MODEL` environment variable.
 
+## Where data is saved
+
+The first project is saved in `data/qdat.db`, new projects in `data/projects/`, and the project list in `data/projects.json`. The `data/` folder is ignored by git. Set the `QDAT_DB_PATH` environment variable to keep them somewhere else. The files are not encrypted. Undo history is cleared when the server restarts.
+
 ## Test endpoint
 
 Go to <http://127.0.0.1:8000/api/health> in a browser. If everything is working, it should return
@@ -66,7 +75,7 @@ FastAPI also provides automatic API documentation at <http://127.0.0.1:8000/docs
 
 ## Document parsing endpoint
 
-`POST /api/documents/parse` accepts a file upload (`.txt`, `.md`, `.pdf`, `.docx`) and returns every sentence with its position in the extracted text. The field names match the planned PostgreSQL tables.
+`POST /api/documents/parse` accepts a file upload (`.txt`, `.md`, `.pdf`, `.docx`) and returns every sentence with its position in the extracted text. The field names match the database columns.
 
 ```json
 {
