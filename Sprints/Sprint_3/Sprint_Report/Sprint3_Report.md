@@ -1,71 +1,78 @@
-# Sprint 3 Report (November 9 to December 5, 2026)
+# Sprint 3 Report (November 9 to December 7, 2026)
 
 ## What's New (User Facing)
- * A working codebook. Researchers can create, rename, recolor, nest, and delete codes, and each code shows how many passages are coded with it and how many suggestions are waiting for review.
- * Manual coding. A researcher can code any passage found by search with a code from the codebook. Accepted passages are highlighted in the document reader in the color of their code.
- * Autocoding from the codebook. QDAT matches stored sentences to each existing code and saves the best matches as suggestions. Nothing is applied until the researcher accepts it, and suggestions can be accepted or rejected one at a time or in bulk. A rejected passage is not suggested again.
- * Theme discovery. QDAT groups sentences with similar meaning into candidate themes, labels each with keywords, and shows example sentences. Accepting a theme creates a new code, marked as AI generated, with the theme's sentences as suggestions.
- * Jump to location. Clicking a search result, a code reference, or a suggestion opens the source document at that passage and highlights it.
- * Search controls. A minimum similarity slider and a maximum results slider let researchers decide how loose or strict a search is.
- * A new Autocode page in the side navigation, and a count of pending suggestions so reviewers know what is waiting.
+- **Local SQLite Persistence & Project Management:** Researchers can create a **New Project**, **Open Project**, and save projects locally in an SQLite database so documents, codes, annotations, notes, and reports persist across restarts.
+- **Document Workspace & Undo/Redo:** Full document upload (`.txt`, `.md`, `.pdf`, `.docx`), document reader view, and undo/redo history for editing and coding actions.
+- **Working Hierarchical Codebook & Code Refactoring:** Researchers can create, rename, recolor, nest, delete, and refactor (merge/split) codes, with live counts of coded passages and pending suggestions.
+- **Manual Coding & Direct Text Highlighting:** Researchers can assign codes either by selecting and highlighting text directly in the document reader or from semantic search results, with accepted passages highlighted in their assigned code's color.
+- **Autocoding from the Codebook (Deductive):** QDAT matches stored sentences against existing codes and stages top matches as pending suggestions. Researchers review and accept or reject suggestions individually or in bulk, and rejected passages are not re-suggested.
+- **Theme Discovery (Inductive):** QDAT clusters sentences with similar meaning into candidate themes labeled with keywords and example passages. Accepting a theme creates an AI-generated code with its sentences staged as suggestions.
+- **Explore Views (Matrix, Notes & Reports):** Added a code-by-document Matrix view, researcher Notes workspace, and summary Reports view under Explore.
+- **Jump to Location & Search Controls:** Clicking any search result, code reference, or suggestion opens the source document at that exact passage; minimum similarity and maximum result sliders tune search strictness.
+- **Quick-Start Scripts & Windows Installer Package:** Added one-command startup scripts (`start.sh` / `start.bat`) and a standalone Windows desktop installer built with PyInstaller and Inno Setup (`packaging/`).
 
 ## Work Summary (Developer Facing)
-After the clients' November 3 demo feedback, we agreed that coding was the next priority, because search alone did not yet let a researcher do the core job of tagging and organizing passages. We built the work in layers so it could be tested without the real model. First came a codebook and annotation store with its own API, where a manual code, an AI suggestion, and an accepted suggestion are all the same kind of record that differ only by status. Autocoding was then built on top of that and reuses the sentence vectors saved at upload time, so nothing is embedded twice. Deductive autocoding builds a prototype vector for each code from its definition and accepted examples and ranks sentences against it, and theme discovery clusters stored vectors and describes each cluster with TF-IDF keywords, so running it twice gives the same themes. We wrote 64 automated tests that use a small fake embedding model, so the whole suite runs in about a second without downloading anything. On the frontend we replaced the sample Codebook data with live data and added the Autocode page and the jump to passage behavior. The biggest barriers were process problems. Autocoding lived on its own feature branch while other work continued on main, so merging happened late in the sprint, and database persistence, which several features depend on, did not get finished. Our biggest lessons from the semester were to agree on shared data shapes early, to merge branches often, and to keep documentation in step with the code. Parts of the code were written with the help of an AI coding assistant, which is visible in the repository history. We ran the full test suite and checked the behavior in the application, and the team remains responsible for everything we submit.
+Following the clients' November 3 demo feedback, we prioritized end-to-end coding workflows, local persistence, and human-in-the-loop autocoding. On the backend, we built a unified codebook and annotation store and API (`app/coding/`) where manual codes, AI suggestions, and accepted suggestions share one data model differentiated by status. To support saving projects locally within our sprint timeline, we implemented an SQLite persistence layer (`app/db.py`, `app/projects.py`) alongside undo/redo command history (`app/history.py`), notes (`app/notes.py`), and reporting (`app/reports.py`), while keeping our schema compatible with future PostgreSQL + `pgvector` scaling if needed. Deductive autocoding builds prototype vectors from code definitions and accepted examples, while inductive theme discovery clusters stored sentence vectors (`all-MiniLM-L6-v2`) and labels clusters via TF-IDF keywords. On the frontend, we connected the live Codebook (including code refactoring), Document Reader with direct text-selection coding, Search controls, Autocode review tabs, Project dialogs, and Explore pages (Matrix, Notes, Reports), and packaged a Windows desktop installer (`packaging/`). We expanded our automated backend suite to **102 passing `pytest` tests** across 12 test modules using a deterministic fake embedding model that runs in under two seconds; thorough end-to-end UI and installer QA for the late-sprint additions remains minimal and will be expanded next semester.
+
+Our biggest process challenges were late integration across feature branches and keeping documentation aligned with late-sprint additions. Key lessons from the semester include locking down shared data schemas early, merging branches weekly, and synchronizing documentation and Kanban issues as features land. Portions of boilerplate and test code were written with AI coding assistants; all code was reviewed and verified by the team, and the team remains responsible for everything submitted.
 
 ## Unfinished Work
-Several items were not finished by the end of this sprint. All data, including documents, codes, and annotations, is still kept in memory and is lost when the backend restarts. The PostgreSQL and pgvector layer is planned, and the code and field names were written to match the planned tables, but the database itself is not built, so the work moves to CptS 423. Researchers also cannot yet create a code by selecting text directly in the document reader, only from search results. Document summaries, removing individual results from a search, and cleaning page headers and other irrelevant text out of parsed documents were not started. We have only the MiniLM embedding model available, so the comparison of other models that the clients asked for did not happen. New project creation and deployment with automated builds were also not done. The main items are tracked as open issues 21 and 40 through 44, and the rest will be picked up in CptS 423.
+While core local persistence, project management, manual/highlight coding, autocoding, Explore views, and a Windows installer are now functional, several items move to CptS 423:
+- **Comprehensive QA & Bug Testing of Late-Sprint Features:** Automated backend unit tests pass (102/102), but manual end-to-end UI and installer bug testing for SQLite project switching, undo/redo edge cases, text-selection coding, and the Windows installer was minimal due to time constraints and will be thoroughly tested in CptS 423.
+- **PostgreSQL + `pgvector` Evaluation (Optional Scaling):** Evaluating whether to keep SQLite as the primary local backend or add optional PostgreSQL + `pgvector` support for larger multi-user or heavy vector workloads.
+- **Document Preprocessing & Summaries:** Automatic extraction of document summaries and heuristic removal of recurring PDF/DOCX headers, footers, and page numbers.
+- **Embedding Model Benchmarking:** Comparing additional local embedding models against `all-MiniLM-L6-v2` on DGSS datasets.
+- **CI/CD & Automated Builds:** Setting up automated GitHub Actions build pipelines for the PyInstaller + Inno Setup installer package.
 
 ## Completed Issues/User Stories
-Here are links to the issues that we completed in this sprint:
-
- * https://github.com/BitnaW/QDAT/issues/22 Autocoding 1 of 7, backend codebook and annotation store with a CRUD API
- * https://github.com/BitnaW/QDAT/issues/23 Autocoding 2 of 7, backend suggestions from the codebook (deductive autocoding)
- * https://github.com/BitnaW/QDAT/issues/24 Autocoding 3 of 7, backend theme discovery by clustering sentences (inductive autocoding)
- * https://github.com/BitnaW/QDAT/issues/25 Autocoding 4 of 7, frontend codebook with list, create, edit, and delete
- * https://github.com/BitnaW/QDAT/issues/26 Autocoding 5 of 7, frontend codes in the document reader and jump to a passage
- * https://github.com/BitnaW/QDAT/issues/27 Autocoding 6 of 7, frontend Autocode page, Suggest from codebook
- * https://github.com/BitnaW/QDAT/issues/28 Autocoding 7 of 7, frontend Autocode page, Discover themes
- * https://github.com/BitnaW/QDAT/issues/19 Connect the frontend to the backend
+Here are links to the issues completed in this sprint:
+- https://github.com/BitnaW/QDAT/issues/19 Connect the frontend to the backend
+- https://github.com/BitnaW/QDAT/issues/21 Local database persistence (implemented via SQLite for project, document, code, and annotation storage)
+- https://github.com/BitnaW/QDAT/issues/22 Autocoding 1 of 7, backend codebook and annotation store with a CRUD API
+- https://github.com/BitnaW/QDAT/issues/23 Autocoding 2 of 7, backend suggestions from the codebook (deductive autocoding)
+- https://github.com/BitnaW/QDAT/issues/24 Autocoding 3 of 7, backend theme discovery by clustering sentences (inductive autocoding)
+- https://github.com/BitnaW/QDAT/issues/25 Autocoding 4 of 7, frontend codebook with list, create, edit, and delete
+- https://github.com/BitnaW/QDAT/issues/26 Autocoding 5 of 7, frontend codes in the document reader and jump to a passage
+- https://github.com/BitnaW/QDAT/issues/27 Autocoding 6 of 7, frontend Autocode page, Suggest from codebook
+- https://github.com/BitnaW/QDAT/issues/28 Autocoding 7 of 7, frontend Autocode page, Discover themes
+- https://github.com/BitnaW/QDAT/issues/40 Coding by selecting/highlighting text in the document reader
 
 ## Incomplete Issues/User Stories
-Here are links to issues we worked on but did not complete in this sprint:
-
- * https://github.com/BitnaW/QDAT/issues/21 Database persistence took longer than expected and other features were prioritized, so it moves to CptS 423.
- * https://github.com/BitnaW/QDAT/issues/40 Coding by selecting text in the reader was not reached because autocoding and the Codebook took the time.
- * https://github.com/BitnaW/QDAT/issues/41 Document summaries were deferred behind coding work.
- * https://github.com/BitnaW/QDAT/issues/42 Cleaning headers and irrelevant text out of parsed documents was deferred.
- * https://github.com/BitnaW/QDAT/issues/43 Comparing other embedding models was deferred.
- * https://github.com/BitnaW/QDAT/issues/44 Deployment and automated builds were deferred.
+Here are links to issues deferred to CptS 423:
+- https://github.com/BitnaW/QDAT/issues/41 Document summaries were deferred behind persistence and coding work.
+- https://github.com/BitnaW/QDAT/issues/42 Cleaning headers and irrelevant text out of parsed documents was deferred.
+- https://github.com/BitnaW/QDAT/issues/43 Comparing other embedding models against `all-MiniLM-L6-v2` was deferred.
+- https://github.com/BitnaW/QDAT/issues/44 Automated CI/CD build pipelines and comprehensive QA/bug testing for the installer and persistence layer were deferred.
 
 ## Team Contributions
- * Evan Bay built the coding and autocoding work in issues 22 through 28, which covers the codebook and annotation store and API, both autocoding methods, and the frontend Codebook, document reader, and Autocode pages.
- * Bitna White merged the feature branches into main so the sprint's work came together in one place, revised and resubmitted the CptS 421 project report, and manages the GitHub repository and the Kanban board.
- * Srishanth Reddy Surakanti wrote the Sprint 3 documentation, which is the README files, the system architecture and data model documents, the test strategy, and this report.
+- **Evan Bay:** Built the core coding and autocoding architecture across issues #22–#28, including the codebook and annotation store/API, deductive and inductive autocoding algorithms, and the frontend Codebook, Document Reader, and Autocode pages.
+- **Bitna White:** Implemented SQLite local persistence (`app/db.py`, `app/projects.py`), New/Open Project dialogs, undo/redo history, direct text-highlight coding, code refactoring, Explore views (Matrix, Notes, Reports), startup scripts (`start.sh`/`start.bat`), and the Windows installer (`packaging/`), and manages the GitHub repository and Kanban board.
+- **Srishanth Reddy Surakanti:** Authored the Sprint 3 documentation across the repository, including the root/backend/frontend READMEs, system architecture and design specifications, test strategy, CptS 421 final report sections, and Sprint 3 report.
 
 ## Code Files for Review
 Please review the following code files, which were actively developed during this sprint, for quality:
- * [code/backend/app/coding/store.py](https://github.com/BitnaW/QDAT/blob/main/code/backend/app/coding/store.py)
- * [code/backend/app/coding/api.py](https://github.com/BitnaW/QDAT/blob/main/code/backend/app/coding/api.py)
- * [code/backend/app/autocoding/deductive.py](https://github.com/BitnaW/QDAT/blob/main/code/backend/app/autocoding/deductive.py)
- * [code/backend/app/autocoding/inductive.py](https://github.com/BitnaW/QDAT/blob/main/code/backend/app/autocoding/inductive.py)
- * [code/frontend/src/search/SearchPage.jsx](https://github.com/BitnaW/QDAT/blob/main/code/frontend/src/search/SearchPage.jsx)
- * [code/frontend/src/autocode/ThemesTab.jsx](https://github.com/BitnaW/QDAT/blob/main/code/frontend/src/autocode/ThemesTab.jsx)
+- [code/backend/app/db.py](https://github.com/BitnaW/QDAT/blob/main/code/backend/app/db.py)
+- [code/backend/app/projects.py](https://github.com/BitnaW/QDAT/blob/main/code/backend/app/projects.py)
+- [code/backend/app/coding/store.py](https://github.com/BitnaW/QDAT/blob/main/code/backend/app/coding/store.py)
+- [code/backend/app/coding/api.py](https://github.com/BitnaW/QDAT/blob/main/code/backend/app/coding/api.py)
+- [code/backend/app/autocoding/deductive.py](https://github.com/BitnaW/QDAT/blob/main/code/backend/app/autocoding/deductive.py)
+- [code/backend/app/autocoding/inductive.py](https://github.com/BitnaW/QDAT/blob/main/code/backend/app/autocoding/inductive.py)
+- [code/frontend/src/documents/DocumentReader.jsx](https://github.com/BitnaW/QDAT/blob/main/code/frontend/src/documents/DocumentReader.jsx)
+- [code/frontend/src/autocode/ThemesTab.jsx](https://github.com/BitnaW/QDAT/blob/main/code/frontend/src/autocode/ThemesTab.jsx)
 
 ## Retrospective Summary
-Here's what went well:
-  * Client feedback from the November 3 demo gave us a clear order of work.
-  * Building the coding layer first meant autocoding could reuse it, and manual and AI coding share one data model.
-  * 64 automated tests that run in about a second made it safe to change code late in the sprint.
-  * Suggestions always wait for the researcher to accept them, which fits the clients' wish to stay in control of their analysis.
+**What went well:**
+- Client feedback from the November 3 demo gave the team a clear prioritization order.
+- Building the unified coding/annotation layer first allowed manual coding, text-highlight coding, and autocoding to share one data model.
+- Delivering SQLite local persistence, project management, and a Windows installer made QDAT usable as a standalone local research tool.
+- 102 automated backend tests running in under two seconds made late integration safe.
 
-Here's what we'd like to improve:
-  * Merge branches weekly instead of at the end of a sprint.
-  * Update the Kanban board and issue checklists as work happens so the board matches the code.
-  * Keep the README and design documents in step with the code. Our documentation described a database that did not exist yet.
-  * Start the persistence layer earlier, since many features depend on it.
+**What we'd like to improve:**
+- Merge feature branches weekly instead of integrating major features at the end of the sprint.
+- Allocate dedicated buffer time at the end of the sprint for thorough end-to-end UI and installer bug testing.
+- Keep GitHub issues, Kanban status, and documentation synchronized continuously as features are completed.
 
-Here are changes we plan to implement next semester in CptS 423:
-  * Build the PostgreSQL and pgvector persistence layer so projects survive a restart.
-  * Add coding by selecting text in the reader, document summaries, and removing results from a search.
-  * Clean headers and irrelevant text out of parsed documents.
-  * Compare other embedding models and prepare the application for deployment.
+**Changes planned for next semester in CptS 423:**
+- Perform thorough end-to-end QA and bug testing on SQLite persistence, undo/redo, text-highlight coding, and the Windows installer (and evaluate PostgreSQL + `pgvector` if needed).
+- Add automated document summaries and heuristic removal of PDF/DOCX headers and footers.
+- Benchmark alternative local embedding models against `all-MiniLM-L6-v2` and automate installer builds.
