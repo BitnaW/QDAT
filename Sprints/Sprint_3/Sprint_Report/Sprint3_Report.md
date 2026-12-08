@@ -1,9 +1,5 @@
 # Sprint 3 Report (November 9 to December 5, 2026)
 
-## YouTube link of Sprint 3 Video (Make this video unlisted)
-
-There is no separate Sprint 3 video. As the assignment instructions say, Sprint 3 is evaluated through Section 5 (Sprint 3 Achievements) of our Final Presentation video, which is submitted with the Final Demo assignment.
-
 ## What's New (User Facing)
  * A working codebook. Researchers can create, rename, recolor, nest, and delete codes, and each code shows how many passages are coded with it and how many suggestions are waiting for review.
  * Manual coding. A researcher can code any passage found by search with a code from the codebook. Accepted passages are highlighted in the document reader in the color of their code.
