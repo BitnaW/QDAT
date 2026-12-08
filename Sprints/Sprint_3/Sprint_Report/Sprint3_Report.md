@@ -27,19 +27,19 @@ Here are links to the issues that we completed in this sprint:
  * https://github.com/BitnaW/QDAT/issues/28 Autocoding 7 of 7, frontend Autocode page, Discover themes
  * https://github.com/BitnaW/QDAT/issues/19 Connect the frontend to the backend
 
-
 ## Incomplete Issues/User Stories
 Here are links to issues we worked on but did not complete in this sprint:
 
  * https://github.com/BitnaW/QDAT/issues/21 Database persistence took longer than expected and other features were prioritized, so it moves to the next semester.
- * https://github.com/BitnaW/QDAT/issues/ Coding by selecting text in the reader was not reached because autocoding and the Codebook took the time.
- * https://github.com/BitnaW/QDAT/issues/ Document summaries were deferred behind coding work.
- * https://github.com/BitnaW/QDAT/issues/ Cleaning headers and irrelevant text out of parsed documents was deferred.
- * https://github.com/BitnaW/QDAT/issues/ Comparing other embedding models was deferred.
- * https://github.com/BitnaW/QDAT/issues/  Deployment and automated builds were deferred.
+ * https://github.com/BitnaW/QDAT/issues/40 Coding by selecting text in the reader was not reached because autocoding and the Codebook took the time.
+ * https://github.com/BitnaW/QDAT/issues/41 Document summaries were deferred behind coding work.
+ * https://github.com/BitnaW/QDAT/issues/42 Cleaning headers and irrelevant text out of parsed documents was deferred.
+ * https://github.com/BitnaW/QDAT/issues/43 Comparing other embedding models was deferred.
+ * https://github.com/BitnaW/QDAT/issues/44 Deployment and automated builds were deferred.
 
 ## Team Contributions
  * Evan Bay built the coding and autocoding work in issues 22 through 28, which covers the codebook and annotation store and API, both autocoding methods, and the frontend Codebook, document reader, and Autocode pages.
+ * Bitna White merged the feature branches into main so the sprint's work came together in one place, revised and resubmitted the CptS 421 project report, and manages the GitHub repository and the Kanban board.
  * Srishanth Reddy Surakanti wrote the Sprint 3 documentation, which is the README files, the system architecture and data model documents, the test strategy, and this report.
 
 ## Code Files for Review
