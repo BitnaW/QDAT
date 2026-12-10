@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { createAnnotation, deleteAnnotation, getDocumentSummary, listAnnotations, rejectAnnotation, updateAnnotation } from "../api";
+import { createAnnotation, deleteAnnotation, listAnnotations, rejectAnnotation, updateAnnotation } from "../api";
 import { flattenCodeTree } from "../coding/codeTree";
 import { coverageOf } from "./coverage";
 import { fileTypeLabel } from "./fileType";
@@ -119,7 +119,6 @@ function DocumentCodesPanel({ codes, annotations, selection, busy, onApply, onNe
 // focusPassage ({ documentId, startChar, endChar }) scrolls to and flashes a passage.
 export default function DocumentReader({ doc, codes = [], focusPassage, reloadCodes, onNewCode }) {
   const [annotations, setAnnotations] = useState([]);
-  const [summary, setSummary] = useState(null); // null while loading, then a list of sentences
   const [showSummary, setShowSummary] = useState(true);
   const [showAllCodes, setShowAllCodes] = useState(false);
   const [selection, setSelection] = useState(null); // { start, end, top, left } of text picked to code
@@ -158,17 +157,6 @@ export default function DocumentReader({ doc, codes = [], focusPassage, reloadCo
     loadAnnotations();
   }, [codes, loadAnnotations]);
 
-  useEffect(() => {
-    setSummary(null);
-    if (!docId) return undefined;
-    let cancelled = false;
-    getDocumentSummary(docId)
-      .then((loaded) => !cancelled && setSummary(loaded.sentences))
-      .catch(() => !cancelled && setSummary([]));
-    return () => {
-      cancelled = true;
-    };
-  }, [docId]);
 
   const codeRows = useMemo(() => flattenCodeTree(codes), [codes]);
   const chosenCode = codes.some((code) => code.id === selectionCode) ? selectionCode : codeRows[0]?.code.id ?? "";
@@ -375,7 +363,6 @@ export default function DocumentReader({ doc, codes = [], focusPassage, reloadCo
             </button>)}
             {summaryCodes.length > 8 && <button className="summary-more" onClick={() => setShowAllCodes((value) => !value)}>{showAllCodes ? "Show fewer" : `+ ${summaryCodes.length - 8} more`}</button>}
           </div>}
-          {summary && summary.length > 0 && <><small className="summary-label">Key sentences</small><ul>{summary.map((sentence) => <li key={sentence.index}>{sentence.text}</li>)}</ul></>}
         </>}
       </div>
       {error && <p className="search-error">{error}</p>}

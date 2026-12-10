@@ -42,19 +42,6 @@ class SearchResponse(BaseModel):
     results: list[SearchHit]
 
 
-class SummarySentence(BaseModel):
-    index: int
-    text: str
-    start_char: int
-    end_char: int
-
-
-class DocumentSummaryText(BaseModel):
-    """An extractive summary: the sentences that best represent a document."""
-
-    document_id: str
-    sentences: list[SummarySentence]
-
 
 class HistoryStatus(BaseModel):
     can_undo: bool

@@ -1,4 +1,4 @@
-"""Deleting documents, document summaries and the search similarity range."""
+"""Deleting documents, document coding counts and the search similarity range."""
 
 
 def test_delete_document_removes_its_passages(client, upload):
@@ -23,24 +23,6 @@ def test_delete_document_removes_its_passages(client, upload):
 def test_delete_unknown_document(client):
     assert client.delete("/api/documents/nope").status_code == 404
 
-
-def test_summary_picks_representative_sentences_in_order(client, upload):
-    doc = upload(
-        "a.txt",
-        "The wifi is slow. The wifi keeps dropping. I like cats. Wifi costs too much.",
-    )
-    response = client.get(f"/api/documents/{doc['id']}/summary", params={"sentences": 2})
-    assert response.status_code == 200
-    body = response.json()
-    texts = [s["text"] for s in body["sentences"]]
-    assert len(texts) == 2
-    assert "I like cats." not in texts
-    indexes = [s["index"] for s in body["sentences"]]
-    assert indexes == sorted(indexes)
-
-
-def test_summary_of_unknown_document(client):
-    assert client.get("/api/documents/nope/summary").status_code == 404
 
 
 def test_search_similarity_range(client, upload):

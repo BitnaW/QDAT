@@ -12,7 +12,6 @@ All data is saved in a local SQLite file (`data/qdat.db`, or the path in `QDAT_D
 - `GET /api/documents`: lists stored documents (same shape as above). The coding fields: `code_count` distinct codes with an accepted passage, `passage_count` accepted passages, `suggestion_count` pending AI suggestions, `coverage` share (0 to 1, 4 places) of the document's characters inside an accepted passage (overlaps counted once), `note_count` notes about the document.
 - `GET /api/documents/{document_id}`: one document including its full `text`. 404 if unknown.
 - `DELETE /api/documents/{document_id}`: deletes the document, its sentences, and every annotation and rejected suggestion in it. 204 on success, 404 if unknown.
-- `GET /api/documents/{document_id}/summary?sentences=3`: extractive summary. Returns `{document_id, sentences: [{index, text, start_char, end_char}]}`: the `sentences` (1 to 20, default 3) closest in meaning to the document as a whole, in reading order. 404 if unknown.
 - `POST /api/search`: body `{query, top_k?, threshold?, max_threshold?}`; returns the stored sentences most similar in meaning to the query whose similarity is between `threshold` (default 0) and `max_threshold` (default 1). 400 if the query is empty or `max_threshold` is below `threshold`.
 
 ## Projects

@@ -4,7 +4,7 @@ import os
 import re
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, File, HTTPException, Query, Request, Response, UploadFile
+from fastapi import FastAPI, File, HTTPException, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.coding.store import DocumentStats, covered_characters
@@ -23,7 +23,6 @@ from app.parser import (
 from app.schemas import (
     DocumentDetail,
     DocumentSummary,
-    DocumentSummaryText,
     HistoryResult,
     HistoryStatus,
     ProjectCreate,
@@ -33,7 +32,6 @@ from app.schemas import (
     SearchHit,
     SearchRequest,
     SearchResponse,
-    SummarySentence,
 )
 from app.search import SentenceStore
 
@@ -355,26 +353,6 @@ def delete_document(request: Request, document_id: str) -> Response:
     request.app.state.coding_store.remove_document(document_id)
     request.app.state.store.delete_document(document_id)
     return Response(status_code=204)
-
-
-@app.get("/api/documents/{document_id}/summary")
-def summarize_document(
-    request: Request, document_id: str, sentences: int = Query(3, ge=1, le=20)
-) -> DocumentSummaryText:
-    """Return the sentences that best sum up a document, in reading order."""
-    try:
-        chosen = request.app.state.store.summarize(document_id, sentences)
-    except KeyError as err:
-        raise HTTPException(status_code=404, detail="Document not found") from err
-    return DocumentSummaryText(
-        document_id=document_id,
-        sentences=[
-            SummarySentence(
-                index=s.index, text=s.text, start_char=s.start_char, end_char=s.end_char
-            )
-            for s in chosen
-        ],
-    )
 
 
 @app.post("/api/search")
