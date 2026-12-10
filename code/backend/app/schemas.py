@@ -16,6 +16,12 @@ class DocumentSummary(BaseModel):
     filename: str
     character_count: int
     sentence_count: int
+    # How much coding the document has (accepted passages only, except suggestions).
+    code_count: int = 0  # distinct codes with an accepted passage
+    passage_count: int = 0  # accepted passages
+    suggestion_count: int = 0  # pending AI suggestions
+    coverage: float = 0.0  # share of characters inside an accepted passage, 0 to 1
+    note_count: int = 0  # notes written about this document
 
 
 class DocumentDetail(DocumentSummary):
@@ -35,19 +41,6 @@ class SearchResponse(BaseModel):
     query: str
     results: list[SearchHit]
 
-
-class SummarySentence(BaseModel):
-    index: int
-    text: str
-    start_char: int
-    end_char: int
-
-
-class DocumentSummaryText(BaseModel):
-    """An extractive summary: the sentences that best represent a document."""
-
-    document_id: str
-    sentences: list[SummarySentence]
 
 
 class HistoryStatus(BaseModel):

@@ -7,7 +7,9 @@ import CodeInspector from "./coding/CodeInspector";
 import CodeList from "./coding/CodeList";
 import CodeRefactorDialog from "./coding/CodeRefactorDialog";
 import CodeReferences from "./coding/CodeReferences";
+import DocumentMenu from "./documents/DocumentMenu";
 import DocumentReader from "./documents/DocumentReader";
+import RemoveDocumentDialog from "./documents/RemoveDocumentDialog";
 import { fileTypeLabel } from "./documents/fileType";
 import MatrixPage from "./explore/MatrixPage";
 import NotesPage from "./explore/NotesPage";
@@ -40,7 +42,6 @@ function SideNav({ projectName, documentCount, codeCount, pendingCount, onNewPro
         {codingExpanded && <nav className="primary-nav">
           <NavLink to="/codebook"><span>Codes</span> <span className="nav-count">{codeCount}</span></NavLink>
           <NavLink to="/autocode"><span>Autocode</span> {pendingCount > 0 && <span className="nav-count pending-count" title="Suggestions to review">{pendingCount}</span>}</NavLink>
-          <button className="sidebar-nav-item"><span>Sentiment</span></button>
         </nav>}
         <NavLink to="/notes" className="sidebar-subsection-title"><Icon>▤</Icon>Notes</NavLink>
       </div>
@@ -54,8 +55,13 @@ function SideNav({ projectName, documentCount, codeCount, pendingCount, onNewPro
   );
 }
 
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+// Second line of a document row: how much of it is coded.
+const codingLine = (doc) => (doc.passage_count > 0 ? `${plural(doc.code_count, "code")} · ${plural(doc.passage_count, "passage")}` : "Not coded yet");
+
 function DocumentList({ documents, selected, onSelect, onAdd, onDelete }) {
   const [filter, setFilter] = useState("");
+  const [removing, setRemoving] = useState(null);
   const filterRef = useRef(null);
   // "/" jumps to the filter box, as the hint in the box says.
   useEffect(() => {
@@ -73,11 +79,12 @@ function DocumentList({ documents, selected, onSelect, onAdd, onDelete }) {
     <div className="panel-heading"><div><h2>Documents</h2></div><button className="icon-button add-button" aria-label="Add documents" title="Add documents (or drop them anywhere)" onClick={onAdd}>+</button></div>
     <label className="filter-input"><Icon>⌕</Icon><input ref={filterRef} value={filter} onChange={(event) => setFilter(event.target.value)} onKeyDown={(event) => event.key === "Escape" && setFilter("")} placeholder="Search documents" aria-label="Filter documents by name" /><kbd>/</kbd></label>
     <div className="list-items">{shown.map((doc) => <div className={`document-item ${selected === doc.id ? "selected" : ""}`} key={doc.id} role="button" tabIndex={0} onClick={() => onSelect(doc.id)} onKeyDown={(event) => event.key === "Enter" && event.target === event.currentTarget && onSelect(doc.id)}>
-      <span className="file-icon">{fileTypeLabel(doc.filename)}</span><span className="item-copy"><strong>{doc.filename}</strong><small>{doc.sentence_count} sentences · {doc.character_count.toLocaleString()} characters</small></span>
-      <button className="item-delete" aria-label={`Delete ${doc.filename}`} title="Delete document (Ctrl+Z undoes it)" onClick={(event) => { event.stopPropagation(); onDelete(doc); }}>×</button>
+      <span className="file-icon">{fileTypeLabel(doc.filename)}</span><span className="item-copy" title={`${doc.sentence_count} sentences · ${doc.character_count.toLocaleString()} characters`}><strong>{doc.filename}</strong><small>{codingLine(doc)}{doc.suggestion_count > 0 && <span className="count-pill">{doc.suggestion_count} suggested</span>}</small></span>
+      <DocumentMenu doc={doc} onOpen={() => onSelect(doc.id)} onRemove={() => setRemoving(doc)} />
     </div>)}
     {documents.length === 0 && <p className="empty-note">No documents yet. Use + or drop files here to add them.</p>}
     {documents.length > 0 && shown.length === 0 && <p className="empty-note">No document names match “{filter}”.</p>}</div>
+    {removing && <RemoveDocumentDialog doc={removing} onCancel={() => setRemoving(null)} onConfirm={async (doc) => { await onDelete(doc); setRemoving(null); }} />}
   </section>;
 }
 
@@ -91,9 +98,9 @@ function HomeRibbon({ onImport, history, onUndo, onRedo, onNewProject, onOpenPro
   const undoTitle = history.can_undo ? `Undo ${history.undo_label} (Ctrl+Z)` : "Nothing to undo";
   const redoTitle = history.can_redo ? `Redo ${history.redo_label} (Ctrl+Y)` : "Nothing to redo";
   return <div className="home-ribbon">
-    <div className="ribbon-tabs"><div className="ribbon-tab-list" /><div className="ribbon-actions"><button className="ribbon-icon-button" aria-label={undoTitle} title={undoTitle} disabled={!history.can_undo} onClick={onUndo}>↶</button><button className="ribbon-icon-button" aria-label={redoTitle} title={redoTitle} disabled={!history.can_redo} onClick={onRedo}>↷</button><span className="divider" /><button className="ribbon-import" onClick={onImport}><Icon>↑</Icon> Import</button></div></div>
     <div className="ribbon-toolbar">
-      <div className="ribbon-command-group"><span className="ribbon-label">Project</span><div className="ribbon-command-stack"><button className="ribbon-action" onClick={onNewProject}><b>＋</b><span>New</span></button><button className="ribbon-action" onClick={onOpenProject}><b>▣</b><span>Open project</span></button></div></div>
+      <div className="ribbon-command-group"><span className="ribbon-label">Project</span><div className="ribbon-command-stack"><button className="ribbon-action" onClick={onNewProject}><b>＋</b><span>New</span></button><button className="ribbon-action" onClick={onOpenProject}><b>▣</b><span>Open project</span></button><button className="ribbon-action" onClick={onImport}><b>↑</b><span>Import files</span></button></div></div>
+      <div className="ribbon-command-group"><span className="ribbon-label">Edit</span><div className="ribbon-command-stack"><button className="ribbon-action" title={undoTitle} disabled={!history.can_undo} onClick={onUndo}><b>↶</b><span>Undo</span></button><button className="ribbon-action" title={redoTitle} disabled={!history.can_redo} onClick={onRedo}><b>↷</b><span>Redo</span></button></div></div>
       <div className="ribbon-command-group"><span className="ribbon-label">Analyze</span><div className="ribbon-command-stack"><button className="ribbon-action" onClick={() => navigate("/search")}><b>⌕</b><span>Find in project</span></button><button className="ribbon-action" onClick={() => navigate("/autocode")}><b>✦</b><span>Autocode</span></button></div></div>
     </div>
   </div>;
@@ -178,8 +185,10 @@ function App() {
     const loaded = await listCodes();
     setCodes(loaded);
     setSelectedCode((current) => (loaded.some((code) => code.id === current) ? current : loaded[0]?.id ?? null));
+    // Document counts change whenever codes or passages do, so refresh them together.
+    reloadDocuments().catch(() => {});
     return loaded;
-  }, []);
+  }, [reloadDocuments]);
 
   useEffect(() => {
     reloadCodes().catch((err) => setStatus(`Cannot reach the backend: ${err.message}`));
@@ -234,11 +243,14 @@ function App() {
   const removeDocument = async (doc) => {
     try {
       await deleteDocument(doc.id);
-      setStatus(`Deleted ${doc.filename}. Press Ctrl+Z to undo.`);
+      setStatus(`Removed ${doc.filename}. Press Ctrl+Z to undo.`);
+      // A focused passage may point into the removed document.
+      setFocusPassage((current) => (current?.documentId === doc.id ? null : current));
       await reloadDocuments();
       await reloadCodes();
     } catch (err) {
-      setStatus(`Could not delete ${doc.filename}: ${err.message}`);
+      setStatus(`Could not remove ${doc.filename}: ${err.message}`);
+      throw err; // the dialog shows it too
     }
   };
 

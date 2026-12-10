@@ -4,10 +4,11 @@ import os
 import re
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, File, HTTPException, Query, Request, Response, UploadFile
+from fastapi import FastAPI, File, HTTPException, Request, Response, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.notes import router as notes_router
+from app.coding.store import DocumentStats, covered_characters
+from app.notes import note_counts_by_document, router as notes_router
 from app.reports import router as reports_router
 from app.autocoding.api import router as autocoding_router
 from app.coding import CodingStore
@@ -22,7 +23,6 @@ from app.parser import (
 from app.schemas import (
     DocumentDetail,
     DocumentSummary,
-    DocumentSummaryText,
     HistoryResult,
     HistoryStatus,
     ProjectCreate,
@@ -32,7 +32,6 @@ from app.schemas import (
     SearchHit,
     SearchRequest,
     SearchResponse,
-    SummarySentence,
 )
 from app.search import SentenceStore
 
@@ -279,6 +278,28 @@ async def parse_uploaded_document(file: UploadFile = File(...)) -> dict:
     }
 
 
+def _document_out(document, stats: DocumentStats, notes: int, detail: bool = False):
+    """Build the API model for a document, with its coding totals."""
+    fields = dict(
+        id=document.id,
+        filename=document.filename,
+        character_count=len(document.text),
+        sentence_count=len(document.sentences),
+        code_count=stats.code_count,
+        passage_count=stats.passage_count,
+        suggestion_count=stats.suggestion_count,
+        coverage=(
+            round(covered_characters(stats.spans) / len(document.text), 4)
+            if document.text
+            else 0.0
+        ),
+        note_count=notes,
+    )
+    if detail:
+        return DocumentDetail(**fields, text=document.text)
+    return DocumentSummary(**fields)
+
+
 @app.post("/api/documents")
 async def upload_document(
     request: Request, file: UploadFile = File(...)
@@ -297,24 +318,16 @@ async def upload_document(
         [s.text for s in sentences]
     )
     document = request.app.state.store.add_document(filename, text, sentences, vectors)
-    return DocumentSummary(
-        id=document.id,
-        filename=document.filename,
-        character_count=len(text),
-        sentence_count=len(sentences),
-    )
+    return _document_out(document, DocumentStats(), 0)
 
 
 @app.get("/api/documents")
 def list_documents(request: Request) -> list[DocumentSummary]:
     """Return every uploaded document with its sentence count."""
+    stats = request.app.state.coding_store.document_stats()
+    notes = note_counts_by_document(request)
     return [
-        DocumentSummary(
-            id=d.id,
-            filename=d.filename,
-            character_count=len(d.text),
-            sentence_count=len(d.sentences),
-        )
+        _document_out(d, stats.get(d.id, DocumentStats()), notes.get(d.id, 0))
         for d in request.app.state.store.list_documents()
     ]
 
@@ -325,12 +338,10 @@ def get_document(request: Request, document_id: str) -> DocumentDetail:
     document = request.app.state.store.get_document(document_id)
     if document is None:
         raise HTTPException(status_code=404, detail="Document not found")
-    return DocumentDetail(
-        id=document.id,
-        filename=document.filename,
-        character_count=len(document.text),
-        sentence_count=len(document.sentences),
-        text=document.text,
+    stats = request.app.state.coding_store.document_stats()
+    notes = note_counts_by_document(request)
+    return _document_out(
+        document, stats.get(document.id, DocumentStats()), notes.get(document.id, 0), True
     )
 
 
@@ -342,26 +353,6 @@ def delete_document(request: Request, document_id: str) -> Response:
     request.app.state.coding_store.remove_document(document_id)
     request.app.state.store.delete_document(document_id)
     return Response(status_code=204)
-
-
-@app.get("/api/documents/{document_id}/summary")
-def summarize_document(
-    request: Request, document_id: str, sentences: int = Query(3, ge=1, le=20)
-) -> DocumentSummaryText:
-    """Return the sentences that best sum up a document, in reading order."""
-    try:
-        chosen = request.app.state.store.summarize(document_id, sentences)
-    except KeyError as err:
-        raise HTTPException(status_code=404, detail="Document not found") from err
-    return DocumentSummaryText(
-        document_id=document_id,
-        sentences=[
-            SummarySentence(
-                index=s.index, text=s.text, start_char=s.start_char, end_char=s.end_char
-            )
-            for s in chosen
-        ],
-    )
 
 
 @app.post("/api/search")

@@ -55,10 +55,6 @@ export function deleteDocument(id) {
   return request(`/api/documents/${id}`, { method: "DELETE" });
 }
 
-export function getDocumentSummary(id, sentences = 3) {
-  return request(`/api/documents/${id}/summary?sentences=${sentences}`);
-}
-
 // threshold and maxThreshold are the lower and upper ends of the similarity range (-1..1).
 export function searchSentences(query, threshold, maxThreshold = 1) {
   return request("/api/search", {

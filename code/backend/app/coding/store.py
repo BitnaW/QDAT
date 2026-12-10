@@ -82,6 +82,33 @@ class Annotation:
     created_at: datetime = field(default_factory=_now)
 
 
+@dataclass
+class DocumentStats:
+    """Coding totals for one document; spans are its accepted passages."""
+
+    code_count: int = 0
+    passage_count: int = 0
+    suggestion_count: int = 0
+    spans: list[tuple[int, int]] = field(default_factory=list)
+
+
+def covered_characters(spans: list[tuple[int, int]]) -> int:
+    """Characters covered by at least one [start, end) span, overlaps counted once."""
+    total = 0
+    current_end = None
+    start = None
+    for s, e in sorted(spans):
+        if current_end is None or s > current_end:
+            if current_end is not None:
+                total += current_end - start
+            start, current_end = s, e
+        else:
+            current_end = max(current_end, e)
+    if current_end is not None:
+        total += current_end - start
+    return total
+
+
 def _clamp(value: float) -> float:
     """Limit a score to the range 0..1."""
     return max(0.0, min(1.0, float(value)))
@@ -569,6 +596,22 @@ class CodingStore:
             else:
                 suggested += 1
         return verified, suggested
+
+    def document_stats(self) -> dict[str, DocumentStats]:
+        """Coding totals for every coded document, from one pass over annotations."""
+        stats: dict[str, DocumentStats] = {}
+        codes: dict[str, set[str]] = {}
+        for a in self._annotations.values():
+            st = stats.setdefault(a.document_id, DocumentStats())
+            if a.is_verified:
+                st.passage_count += 1
+                st.spans.append((a.start_char, a.end_char))
+                codes.setdefault(a.document_id, set()).add(a.code_id)
+            else:
+                st.suggestion_count += 1
+        for doc_id, ids in codes.items():
+            stats[doc_id].code_count = len(ids)
+        return stats
 
     # Helpers
 

@@ -123,29 +123,6 @@ class SentenceStore:
         del self._vectors[document_id]
         return True
 
-    def summarize(self, document_id: str, max_sentences: int = 3) -> list[Sentence]:
-        """Pick the sentences that best represent a document, in reading order.
-
-        This is an extractive summary: it scores every sentence against the
-        average meaning (mean vector) of the whole document and keeps the
-        closest ones. Nothing is generated, so every line is a real quote.
-        """
-        document = self._documents.get(document_id)
-        if document is None:
-            raise KeyError(document_id)
-        vectors = self._vectors[document_id]
-        if not vectors:
-            return []
-        dims = len(vectors[0])
-        centre = [sum(v[i] for v in vectors) / len(vectors) for i in range(dims)]
-        scored = sorted(
-            zip(document.sentences, vectors),
-            key=lambda pair: sum(a * b for a, b in zip(centre, pair[1])),
-            reverse=True,
-        )
-        chosen = [sentence for sentence, _ in scored[:max_sentences]]
-        return sorted(chosen, key=lambda sentence: sentence.index)
-
     def iter_sentences(self) -> Iterator[tuple[StoredDocument, Sentence, list[float]]]:
         """Yield every stored sentence with its document and vector.
 

@@ -32,7 +32,7 @@ Current status (end of Sprint 3)
 * Manual coding from search results and by selecting/highlighting text directly in the document reader, with accepted passages highlighted in the code's color
 * Autocoding suggestions for existing codes (deductive), and theme discovery (inductive) that groups similar sentences
 * Explore views for code-by-document matrices, researcher notes, and summary reports with CSV export
-* Document summaries made of each document's key sentences
+* Document summaries with code counts, passages and coverage for each document
 * Jump to the exact location of any result in its source document
 * One-command startup scripts (`start.sh` and `start.bat`), Windows installer build scripts (`packaging/`), and 102 automated backend tests
 
@@ -119,7 +119,7 @@ pytest
 ## Functionality
 
 1. **Projects.** Create a new project or switch between existing saved projects (`New Project` / `Open Project`). All documents, codes, annotations, notes, and reports are saved automatically in SQLite.
-2. **Files & Document Reader.** Import one or more `.txt`, `.md`, `.pdf`, or `.docx` files. Each file shows its sentence and character counts, and clicking it opens a short summary of key sentences and the full text with color-coded highlights. Changes can be undone and redone.
+2. **Files & Document Reader.** Import one or more `.txt`, `.md`, `.pdf`, or `.docx` files. Each file shows how many codes and passages it has, and clicking it opens a document summary (codes, passages, coverage and suggestions, with the most used codes) and the full text with color-coded highlights. Changes can be undone and redone.
 3. **Search.** Type a word or phrase. QDAT returns sentences with similar meaning, ranked by similarity. The minimum and maximum similarity sliders set the range of matches, the maximum results slider limits how many are shown, and individual results can be removed. Clicking a result opens the document at that passage.
 4. **Codebook & Refactoring.** Create codes with a name, description, color, and optional parent. Rename, recolor, merge, or split codes, and select any code to see every passage coded with it and jump directly to it.
 5. **Manual & Highlight Coding.** Assign codes either from semantic search results or by selecting and highlighting text directly in the document reader. Accepted passages are highlighted in the code's color.
