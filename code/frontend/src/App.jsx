@@ -42,7 +42,6 @@ function SideNav({ projectName, documentCount, codeCount, pendingCount, onNewPro
         {codingExpanded && <nav className="primary-nav">
           <NavLink to="/codebook"><span>Codes</span> <span className="nav-count">{codeCount}</span></NavLink>
           <NavLink to="/autocode"><span>Autocode</span> {pendingCount > 0 && <span className="nav-count pending-count" title="Suggestions to review">{pendingCount}</span>}</NavLink>
-          <button className="sidebar-nav-item"><span>Sentiment</span></button>
         </nav>}
         <NavLink to="/notes" className="sidebar-subsection-title"><Icon>▤</Icon>Notes</NavLink>
       </div>
@@ -99,9 +98,9 @@ function HomeRibbon({ onImport, history, onUndo, onRedo, onNewProject, onOpenPro
   const undoTitle = history.can_undo ? `Undo ${history.undo_label} (Ctrl+Z)` : "Nothing to undo";
   const redoTitle = history.can_redo ? `Redo ${history.redo_label} (Ctrl+Y)` : "Nothing to redo";
   return <div className="home-ribbon">
-    <div className="ribbon-tabs"><div className="ribbon-tab-list" /><div className="ribbon-actions"><button className="ribbon-icon-button" aria-label={undoTitle} title={undoTitle} disabled={!history.can_undo} onClick={onUndo}>↶</button><button className="ribbon-icon-button" aria-label={redoTitle} title={redoTitle} disabled={!history.can_redo} onClick={onRedo}>↷</button><span className="divider" /><button className="ribbon-import" onClick={onImport}><Icon>↑</Icon> Import</button></div></div>
     <div className="ribbon-toolbar">
-      <div className="ribbon-command-group"><span className="ribbon-label">Project</span><div className="ribbon-command-stack"><button className="ribbon-action" onClick={onNewProject}><b>＋</b><span>New</span></button><button className="ribbon-action" onClick={onOpenProject}><b>▣</b><span>Open project</span></button></div></div>
+      <div className="ribbon-command-group"><span className="ribbon-label">Project</span><div className="ribbon-command-stack"><button className="ribbon-action" onClick={onNewProject}><b>＋</b><span>New</span></button><button className="ribbon-action" onClick={onOpenProject}><b>▣</b><span>Open project</span></button><button className="ribbon-action" onClick={onImport}><b>↑</b><span>Import files</span></button></div></div>
+      <div className="ribbon-command-group"><span className="ribbon-label">Edit</span><div className="ribbon-command-stack"><button className="ribbon-action" title={undoTitle} disabled={!history.can_undo} onClick={onUndo}><b>↶</b><span>Undo</span></button><button className="ribbon-action" title={redoTitle} disabled={!history.can_redo} onClick={onRedo}><b>↷</b><span>Redo</span></button></div></div>
       <div className="ribbon-command-group"><span className="ribbon-label">Analyze</span><div className="ribbon-command-stack"><button className="ribbon-action" onClick={() => navigate("/search")}><b>⌕</b><span>Find in project</span></button><button className="ribbon-action" onClick={() => navigate("/autocode")}><b>✦</b><span>Autocode</span></button></div></div>
     </div>
   </div>;

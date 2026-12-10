@@ -3,7 +3,7 @@ import { getProjectReport, reportCsvUrl } from "../api";
 import { codesInTreeOrder } from "./codeOrder";
 
 // /reports: a summary of the whole project: codes with counts and example
-// quotes, documents, and project notes. Exports to CSV, or print to PDF.
+// quotes, documents, and project notes. Exports to CSV.
 export default function ReportPage({ projectName, openPassage }) {
   const [report, setReport] = useState(null);
   const [error, setError] = useState("");
@@ -19,7 +19,7 @@ export default function ReportPage({ projectName, openPassage }) {
   const rows = codesInTreeOrder(report.codes).map(({ code, depth }) => ({ code: byId.get(code.id), depth }));
   return <div className="report-page">
     <div className="report-header"><div>{header}</div>
-      <div className="report-exports"><a className="btn-quiet export-button" href={reportCsvUrl("summary")} download>Summary CSV</a><a className="btn-quiet export-button" href={reportCsvUrl("passages")} download>Coded passages CSV</a><button className="btn-quiet export-button" onClick={() => window.print()}>Print</button></div></div>
+      <div className="report-exports"><a className="btn-quiet export-button" href={reportCsvUrl("summary")} download>Summary CSV</a><a className="btn-quiet export-button" href={reportCsvUrl("passages")} download>Coded passages CSV</a></div></div>
 
     <div className="report-stats">
       <div><strong>{report.document_count}</strong><span>Documents</span></div>
